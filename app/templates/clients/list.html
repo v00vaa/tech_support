@@ -7,9 +7,6 @@
     <h1>Клиенты</h1>
     <p class="page-description">Профили клиентов и история их обращений.</p>
   </div>
-  {% if has_permission(current_user, 'clients.create') %}
-    <a class="btn btn-primary" href="{{ url_for('clients.client_create') }}">Создать клиента</a>
-  {% endif %}
 </header>
 
 <form method="get" class="card content-section">
