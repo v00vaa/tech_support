@@ -101,6 +101,21 @@ def test_customer_can_login_and_open_portal(client, customer_records) -> None:
     assert b"Customer One" in portal_response.data
 
 
+def test_authenticated_navbar_logout_form_contains_csrf_token(
+    client, customer_records
+) -> None:
+    client.post(
+        "/client/login",
+        data={"login": "customer-one", "password": "correct-horse-battery"},
+    )
+
+    response = client.get("/portal/")
+
+    assert response.status_code == 200
+    assert b'name="csrf_token"' in response.data
+    assert b'action="/logout"' in response.data
+
+
 def test_customer_cannot_open_staff_pages(client, customer_records) -> None:
     client.post(
         "/client/login",
