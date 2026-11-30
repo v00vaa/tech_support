@@ -74,9 +74,7 @@ def employee_dialog_scope(
             email="scope-customer@example.com",
         )
         customer.set_password("Customer-password-123!")
-        db.session.add_all(
-            [administrator, owner, colleague, observer_role, observer, customer]
-        )
+        db.session.add_all([administrator, owner, colleague, observer_role, observer, customer])
         administrator.roles = [administrator_role]
         owner.roles = [support_role]
         colleague.roles = [support_role]
