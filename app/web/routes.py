@@ -1965,15 +1965,14 @@ def message_create(dialog_id: int) -> ResponseReturnValue:
             current_user, required_permission
         ):
             abort(403)
-        message = Message(
-            dialog_id=dialog.id,
-            author_type=AuthorType.EMPLOYEE,
-            author_id=current_user.id,
-            text=form.text.data,
+        message = message_service.create_message(
+            dialog.id,
+            AuthorType.EMPLOYEE,
+            current_user.id,
+            form.text.data,
             is_internal=is_internal,
+            commit=False,
         )
-        db.session.add(message)
-        db.session.flush()
         saved_paths: list[Path] = []
         try:
             saved_paths = _store_message_attachments(message, form.attachments.data or [])
