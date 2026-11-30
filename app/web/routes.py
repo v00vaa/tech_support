@@ -1827,24 +1827,18 @@ def dialog_close(dialog_id: int) -> ResponseReturnValue:
     if dialog.status != DialogStatus.CLOSED:
         previous_status = dialog.status
         try:
-            dialog_service.change_status(dialog, DialogStatus.CLOSED)
+            dialog_service.change_status(
+                dialog,
+                DialogStatus.CLOSED,
+                system_message=(
+                    "Обращение закрыто: "
+                    f"{previous_status.value.replace('_', ' ').lower()} → закрыто."
+                ),
+            )
         except ValueError as error:
             db.session.rollback()
             flash(str(error), "danger")
             return redirect(url_for("dialogs.dialog_detail", dialog_id=dialog.id))
-        db.session.add(
-            Message(
-                dialog_id=dialog.id,
-                author_type=AuthorType.SYSTEM,
-                author_id=None,
-                text=(
-                    "Обращение закрыто: "
-                    f"{previous_status.value.replace('_', ' ').lower()} → закрыто."
-                ),
-                is_internal=False,
-            )
-        )
-        db.session.commit()
     flash("Обращение закрыто. История сохранена согласно сроку хранения.", "info")
     return redirect(url_for("dialogs.dialog_detail", dialog_id=dialog.id))
 
@@ -1859,22 +1853,16 @@ def dialog_status(dialog_id: int) -> ResponseReturnValue:
     if form.validate_on_submit():
         try:
             previous_status = dialog.status
-            dialog_service.change_status(dialog, DialogStatus(form.status.data))
-            if dialog.status != previous_status:
-                db.session.add(
-                    Message(
-                        dialog_id=dialog.id,
-                        author_type=AuthorType.SYSTEM,
-                        author_id=None,
-                        text=(
-                            "Статус изменен: "
-                            f"{previous_status.value.replace('_', ' ').lower()} → "
-                            f"{dialog.status.value.replace('_', ' ').lower()}."
-                        ),
-                        is_internal=False,
-                    )
-                )
-                db.session.commit()
+            next_status = DialogStatus(form.status.data)
+            dialog_service.change_status(
+                dialog,
+                next_status,
+                system_message=(
+                    "Статус изменен: "
+                    f"{previous_status.value.replace('_', ' ').lower()} → "
+                    f"{next_status.value.replace('_', ' ').lower()}."
+                ),
+            )
             flash("Статус изменен.", "success")
         except ValueError as error:
             flash(str(error), "danger")
@@ -1923,22 +1911,18 @@ def dialog_assign(dialog_id: int) -> ResponseReturnValue:
         employee_id = form.responsible_employee_id.data or None
         employee = db.session.get(Employee, employee_id) if employee_id else None
         previous_employee_id = dialog.responsible_employee_id
-        dialog_service.assign_employee(dialog, employee_id)
+        system_message = None
         if previous_employee_id != employee_id:
-            db.session.add(
-                Message(
-                    dialog_id=dialog.id,
-                    author_type=AuthorType.SYSTEM,
-                    author_id=None,
-                    text=(
-                        f"Ответственный назначен: {employee.name}."
-                        if employee is not None
-                        else "Ответственный сотрудник снят."
-                    ),
-                    is_internal=False,
-                )
+            system_message = (
+                f"Ответственный назначен: {employee.name}."
+                if employee is not None
+                else "Ответственный сотрудник снят."
             )
-            db.session.commit()
+        dialog_service.assign_employee(
+            dialog,
+            employee_id,
+            system_message=system_message,
+        )
         flash("Сотрудник назначен.", "success")
     return redirect(url_for("dialogs.dialog_detail", dialog_id=dialog.id))
 
