@@ -7,10 +7,11 @@ from app.core.config import Settings
 
 def test_http_registration_requires_credentials_and_https():
     with pytest.raises(ValueError, match="API URL and service token"):
-        Settings(registration_provider="http")
+        Settings(_env_file=None, registration_provider="http")
 
     with pytest.raises(ValueError, match="must use HTTPS"):
         Settings(
+            _env_file=None,
             registration_provider="http",
             registration_api_base_url="http://main.example.test",
             registration_service_token="service-token",
@@ -44,11 +45,12 @@ def test_production_rejects_unsafe_configuration(overrides, message):
     production.update(overrides)
 
     with pytest.raises(ValueError, match=message):
-        Settings(**production)
+        Settings(_env_file=None, **production)
 
 
 def test_production_accepts_complete_secure_configuration():
     settings = Settings(
+        _env_file=None,
         environment="production",
         secret_key="unique-production-secret",
         registration_provider="http",
@@ -77,4 +79,4 @@ def test_production_accepts_complete_secure_configuration():
 )
 def test_settings_reject_invalid_network_and_token_limits(overrides):
     with pytest.raises(ValueError):
-        Settings(**overrides)
+        Settings(_env_file=None, **overrides)
