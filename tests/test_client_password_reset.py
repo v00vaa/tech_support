@@ -75,7 +75,10 @@ def test_reset_request_does_not_send_for_client_without_email(app, client, custo
 def test_client_login_is_rate_limited(app, client, customer_records):
     # The app fixture initializes Flask-Limiter with limiting disabled.
     # Re-initialize it after enabling the config so its request hooks are registered.
-    app.config["RATELIMIT_ENABLED"] = True
+    app.config.update(
+        RATELIMIT_ENABLED=True,
+        RATELIMIT_STORAGE_URI="memory://",
+    )
     limiter.init_app(app)
     responses = [
         client.post(
