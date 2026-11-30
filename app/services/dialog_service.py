@@ -61,10 +61,26 @@ def delete_dialog(dialog: Dialog) -> None:
     remove_attachment_files(storage_keys)
 
 
-def assign_employee(dialog: Dialog, employee_id: int | None) -> Dialog:
+def assign_employee(
+    dialog: Dialog,
+    employee_id: int | None,
+    *,
+    system_message: str | None = None,
+) -> Dialog:
+    """Assign or unassign an employee and persist its history event atomically."""
     dialog.responsible_employee_id = employee_id
     if employee_id is None and dialog.assigned_role_id is not None:
         dialog.role_assigned_at = datetime.now(UTC)
+    if system_message:
+        db.session.add(
+            Message(
+                dialog_id=dialog.id,
+                author_type=AuthorType.SYSTEM,
+                author_id=None,
+                text=system_message,
+                is_internal=False,
+            )
+        )
     db.session.commit()
     return dialog
 
@@ -113,16 +129,33 @@ def claim_dialog(dialog_id: int, employee_id: int, role_ids: list[int]) -> bool:
     return True
 
 
-def change_status(dialog: Dialog, status: DialogStatus) -> Dialog:
+def change_status(
+    dialog: Dialog,
+    status: DialogStatus,
+    *,
+    system_message: str | None = None,
+) -> Dialog:
+    """Change status and persist the corresponding history event in one transaction."""
     if status != dialog.status and status not in ALLOWED_TRANSITIONS[dialog.status]:
         raise ValueError("Недопустимый переход статуса")
-    if (
+    if status != dialog.status and (
         dialog.status == DialogStatus.WAITING_CLIENT
         and status != DialogStatus.WAITING_CLIENT
         and dialog.assigned_role_id is not None
     ):
         dialog.role_assigned_at = datetime.now(UTC)
+    changed = status != dialog.status
     dialog.status = status
     dialog.closed_at = datetime.now(UTC) if status == DialogStatus.CLOSED else None
+    if changed and system_message:
+        db.session.add(
+            Message(
+                dialog_id=dialog.id,
+                author_type=AuthorType.SYSTEM,
+                author_id=None,
+                text=system_message,
+                is_internal=False,
+            )
+        )
     db.session.commit()
     return dialog
