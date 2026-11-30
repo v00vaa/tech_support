@@ -152,7 +152,7 @@ def test_employee_cannot_access_another_employees_dialog_by_direct_url(
 
     assert client.get(f"/dialogs/{ids['owned_dialog']}").status_code == 403
     assert client.get(f"/dialogs/{ids['owned_dialog']}/edit").status_code == 403
-    assert client.post(f"/dialogs/{ids['owned_dialog']}/delete").status_code == 403
+    assert client.post(f"/dialogs/{ids['owned_dialog']}/close").status_code == 403
     assert (
         client.post(
             f"/dialogs/{ids['owned_dialog']}/status",
