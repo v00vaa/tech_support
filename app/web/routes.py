@@ -85,7 +85,6 @@ from app.services.role_service import (
     manage_role_members,
     save_role,
     update_employee_active_state,
-    update_role_permissions,
 )
 from app.services.routing_service import (
     delete_role_route,
@@ -1222,6 +1221,9 @@ def client_list() -> ResponseReturnValue:
     linked_filter = request.args.get("linked", "")
     if linked_filter not in {"linked", "standalone", ""}:
         linked_filter = ""
+    status_filter = request.args.get("status", "")
+    if status_filter not in {"active", "inactive", ""}:
+        status_filter = ""
     page = max(request.args.get("page", 1, type=int) or 1, 1)
     per_page = 25
 
@@ -1243,6 +1245,12 @@ def client_list() -> ResponseReturnValue:
     elif linked_filter == "standalone":
         statement = statement.where(Client.external_id.is_(None))
         count_statement = count_statement.where(Client.external_id.is_(None))
+    if status_filter == "active":
+        statement = statement.where(Client.is_active.is_(True))
+        count_statement = count_statement.where(Client.is_active.is_(True))
+    elif status_filter == "inactive":
+        statement = statement.where(Client.is_active.is_(False))
+        count_statement = count_statement.where(Client.is_active.is_(False))
 
     total = db.session.scalar(count_statement) or 0
     total_pages = max((total + per_page - 1) // per_page, 1)
@@ -1255,6 +1263,7 @@ def client_list() -> ResponseReturnValue:
         clients=clients,
         search=search,
         linked_filter=linked_filter,
+        status_filter=status_filter,
         page=page,
         total_pages=total_pages,
         total=total,
@@ -1309,12 +1318,21 @@ def client_edit(client_id: int) -> ResponseReturnValue:
     return render_template("clients/edit.html", form=form, client=client)
 
 
-@clients_bp.post("/<int:client_id>/delete")
+@clients_bp.post("/<int:client_id>/deactivate")
 @login_required
 @permission_required("clients.delete")
 def client_delete(client_id: int) -> ResponseReturnValue:
-    client_service.delete_client(db.get_or_404(Client, client_id))
-    flash("Клиент удален.", "info")
+    client_service.deactivate_client(db.get_or_404(Client, client_id))
+    flash("Клиент отключен. История обращений сохранена.", "info")
+    return redirect(url_for("clients.client_list"))
+
+
+@clients_bp.post("/<int:client_id>/activate")
+@login_required
+@permission_required("clients.edit")
+def client_activate(client_id: int) -> ResponseReturnValue:
+    client_service.set_client_active_state(db.get_or_404(Client, client_id), True)
+    flash("Клиент снова активен.", "success")
     return redirect(url_for("clients.client_list"))
 
 
@@ -1532,10 +1550,13 @@ def employee_edit(employee_id: int) -> ResponseReturnValue:
         assert form.email.data is not None
         assert form.position.data is not None
         try:
-            employee.name = form.name.data
-            employee.email = form.email.data
-            employee.position = form.position.data
-            update_employee_active_state(employee, form.is_active.data)
+            employee_service.update_employee(
+                employee,
+                form.name.data,
+                form.email.data,
+                form.position.data,
+                form.is_active.data,
+            )
             flash("Сотрудник изменен.", "success")
             return redirect(url_for("employees.employee_detail", employee_id=employee.id))
         except ValueError as error:
@@ -1796,16 +1817,37 @@ def dialog_edit(dialog_id: int) -> ResponseReturnValue:
     return render_template("dialogs/edit.html", form=form, dialog=dialog)
 
 
-@dialogs_bp.post("/<int:dialog_id>/delete")
+@dialogs_bp.post("/<int:dialog_id>/close")
 @login_required
 @permission_required("dialogs.manage")
-def dialog_delete(dialog_id: int) -> ResponseReturnValue:
+def dialog_close(dialog_id: int) -> ResponseReturnValue:
+    """Close a dialog without bypassing the configured history-retention policy."""
     dialog = db.get_or_404(Dialog, dialog_id)
     if not can_access_dialog(current_user, dialog):
         abort(403)
-    dialog_service.delete_dialog(dialog)
-    flash("Диалог удален.", "info")
-    return redirect(url_for("dialogs.dialog_list"))
+    if dialog.status != DialogStatus.CLOSED:
+        previous_status = dialog.status
+        try:
+            dialog_service.change_status(dialog, DialogStatus.CLOSED)
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "danger")
+            return redirect(url_for("dialogs.dialog_detail", dialog_id=dialog.id))
+        db.session.add(
+            Message(
+                dialog_id=dialog.id,
+                author_type=AuthorType.SYSTEM,
+                author_id=None,
+                text=(
+                    "Обращение закрыто: "
+                    f"{previous_status.value.replace('_', ' ').lower()} → closed."
+                ),
+                is_internal=False,
+            )
+        )
+        db.session.commit()
+    flash("Обращение закрыто. История сохранена согласно сроку хранения.", "info")
+    return redirect(url_for("dialogs.dialog_detail", dialog_id=dialog.id))
 
 
 @dialogs_bp.post("/<int:dialog_id>/status")
@@ -2355,10 +2397,14 @@ def role_permissions_edit(role_id: int) -> ResponseReturnValue:
 
     if form.validate_on_submit():
         try:
-            update_role_permissions(
+            save_role(
                 current_user,
-                role,
-                (str(code) for code in (form.permissions.data or [])),
+                role=role,
+                code=role.code,
+                name=role.name,
+                description=role.description,
+                permission_codes=(str(code) for code in (form.permissions.data or [])),
+                is_active=role.is_active,
             )
             flash("Разрешения роли обновлены.", "success")
             return redirect(url_for("settings.role_list"))
