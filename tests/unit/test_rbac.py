@@ -12,12 +12,12 @@ from app.models import (
 )
 from app.services.access_control_service import has_permission
 from app.services.dialog_service import create_dialog
+from app.services.employee_service import set_employee_active_state
 from app.services.message_service import create_message
 from app.services.rbac_service import ensure_rbac_catalogue
 from app.services.role_service import (
     assign_employee_roles,
     save_role,
-    update_employee_active_state,
 )
 
 
@@ -126,7 +126,7 @@ def test_last_active_administrator_cannot_be_deactivated(app) -> None:
         administrator, _ = ensure_rbac_catalogue()
         employee = _employee("last-admin@example.com", [administrator])
         with pytest.raises(ValueError, match="последнего активного администратора"):
-            update_employee_active_state(employee, False)
+            set_employee_active_state(employee, False)
 
 
 def test_last_active_administrator_can_be_deactivated_if_another_exists(app) -> None:
@@ -135,7 +135,7 @@ def test_last_active_administrator_can_be_deactivated_if_another_exists(app) -> 
         administrator, _ = ensure_rbac_catalogue()
         first = _employee("admin-one@example.com", [administrator], "Admin One")
         _employee("admin-two@example.com", [administrator], "Admin Two")
-        update_employee_active_state(first, False)
+        set_employee_active_state(first, False)
         assert first.is_active is False
 
 
