@@ -1840,7 +1840,7 @@ def dialog_close(dialog_id: int) -> ResponseReturnValue:
                 author_id=None,
                 text=(
                     "Обращение закрыто: "
-                    f"{previous_status.value.replace('_', ' ').lower()} → closed."
+                    f"{previous_status.value.replace('_', ' ').lower()} → закрыто."
                 ),
                 is_internal=False,
             )
