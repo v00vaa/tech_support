@@ -40,7 +40,7 @@ def _employee(email: str, roles: list[Role] | None = None) -> Employee:
     return employee
 
 
-def test_client_service_create_update_and_delete(app) -> None:
+def test_client_service_create_update_and_deactivate(app) -> None:
     with app.app_context():
         db.create_all()
 
@@ -62,11 +62,13 @@ def test_client_service_create_update_and_delete(app) -> None:
         assert customer.email == "updated-client@example.com"
         assert customer.phone is None
 
-        client_service.delete_client(customer)
-        assert db.session.get(Client, customer.id) is None
+        client_service.deactivate_client(customer)
+        persisted_customer = db.session.get(Client, customer.id)
+        assert persisted_customer is customer
+        assert persisted_customer.is_active is False
 
 
-def test_employee_service_create_update_and_delete(app) -> None:
+def test_employee_service_create_update_and_preserve_history(app) -> None:
     with app.app_context():
         db.create_all()
 
@@ -91,8 +93,9 @@ def test_employee_service_create_update_and_delete(app) -> None:
         assert employee.position == "Senior Support"
         assert employee.is_active is False
 
-        employee_service.delete_employee(employee)
-        assert db.session.get(Employee, employee.id) is None
+        persisted_employee = db.session.get(Employee, employee.id)
+        assert persisted_employee is employee
+        assert persisted_employee.is_active is False
 
 
 def test_dialog_service_crud_assignment_and_status_transitions(app) -> None:
