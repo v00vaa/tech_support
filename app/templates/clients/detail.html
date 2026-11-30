@@ -7,6 +7,7 @@
     <p class="page-eyebrow">Карточка клиента · #{{ client.id }}</p>
     <h1>{{ client.name }}</h1>
     <p class="page-description">Контактные данные и обращения клиента.</p>
+    <span class="badge {{ 'text-bg-success' if client.is_active else 'text-bg-secondary' }}">{{ 'Активен' if client.is_active else 'Отключён' }}</span>
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-secondary" href="{{ url_for('clients.client_list') }}">К списку</a>
