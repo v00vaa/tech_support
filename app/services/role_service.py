@@ -281,10 +281,3 @@ def update_employee_active_state(employee: Employee, is_active: bool) -> None:
     )
     employee.is_active = is_active
     db.session.commit()
-
-
-def delete_employee_safely(employee: Employee) -> None:
-    """Delete an employee unless this would remove the last active administrator."""
-    ensure_another_active_administrator(employee, will_remain_administrator=False)
-    db.session.delete(employee)
-    db.session.commit()
