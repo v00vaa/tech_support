@@ -134,7 +134,7 @@ def test_authenticated_employee_can_open_browser_pages(
         assert response.status_code == 200, path
 
 
-def test_client_manual_creation_is_disabled_but_edit_and_delete_remain(
+def test_client_manual_creation_is_disabled_but_edit_and_deactivate_remain(
     support_system: dict[str, object],
 ) -> None:
     client = _client(support_system)
@@ -165,11 +165,14 @@ def test_client_manual_creation_is_disabled_but_edit_and_delete_remain(
     )
     assert edited.status_code == 302
 
-    deleted = client.post(f"/clients/{client_id}/delete")
-    assert deleted.status_code == 302
+    deactivated = client.post(f"/clients/{client_id}/deactivate")
+    assert deactivated.status_code == 302
 
     with client.application.app_context():
-        assert db.session.get(Client, client_id) is None
+        customer = db.session.get(Client, client_id)
+        assert customer is not None
+        assert customer.is_active is False
+        assert db.session.get(Dialog, _ids(support_system)["dialog"]) is not None
         assert (
             db.session.scalar(db.select(Client).where(Client.email == "new-customer@example.com"))
             is None
@@ -231,7 +234,7 @@ def test_employee_cannot_deactivate_the_current_account(
         assert administrator.is_active is True
 
 
-def test_dialog_create_edit_status_assignment_and_delete_routes(
+def test_dialog_create_edit_status_assignment_and_close_routes(
     support_system: dict[str, object],
 ) -> None:
     client = _client(support_system)
@@ -281,8 +284,14 @@ def test_dialog_create_edit_status_assignment_and_delete_routes(
         assert dialog.status.value == "IN_PROGRESS"
         assert dialog.responsible_employee_id == ids["employee"]
 
-    deleted = client.post(f"/dialogs/{dialog_id}/delete")
-    assert deleted.status_code == 302
+    closed = client.post(f"/dialogs/{dialog_id}/close")
+    assert closed.status_code == 302
+
+    with client.application.app_context():
+        dialog = db.session.get(Dialog, dialog_id)
+        assert dialog is not None
+        assert dialog.status == DialogStatus.CLOSED
+        assert dialog.closed_at is not None
 
 
 def test_message_create_edit_and_soft_delete_routes(
