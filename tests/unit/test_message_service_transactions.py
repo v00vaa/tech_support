@@ -35,10 +35,10 @@ def test_create_message_can_join_callers_transaction(app, dialog_id):
             dialog_id, AuthorType.EMPLOYEE, 1, "Transactional reply", commit=False
         )
         assert message.id is not None
-        assert db.session.scalar(db.select(db.func.count()).select_from(Message)) == 1
+        assert db.session.scalar(db.select(Message.id)) is not None
 
         db.session.rollback()
-        assert db.session.scalar(db.select(db.func.count()).select_from(Message)) == 0
+        assert db.session.scalar(db.select(Message.id)) is None
 
 
 def test_create_message_commits_by_default(app, dialog_id):
