@@ -38,7 +38,6 @@ def employee_dialog_scope(
             password_hash="",
         )
         administrator.set_password("Admin-password-123!")
-        administrator.roles = [administrator_role]
 
         owner = Employee(
             name="Dialog owner",
@@ -47,7 +46,6 @@ def employee_dialog_scope(
             password_hash="",
         )
         owner.set_password("Owner-password-123!")
-        owner.roles = [support_role]
 
         colleague = Employee(
             name="Role colleague",
@@ -56,7 +54,6 @@ def employee_dialog_scope(
             password_hash="",
         )
         colleague.set_password("Colleague-password-123!")
-        colleague.roles = [support_role]
 
         observer_role = Role(
             code="all_permissions_observer",
@@ -80,6 +77,9 @@ def employee_dialog_scope(
         db.session.add_all(
             [administrator, owner, colleague, observer_role, observer, customer]
         )
+        administrator.roles = [administrator_role]
+        owner.roles = [support_role]
+        colleague.roles = [support_role]
         observer.roles = [observer_role]
         db.session.flush()
 
