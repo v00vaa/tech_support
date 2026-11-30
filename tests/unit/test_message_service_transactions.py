@@ -13,7 +13,11 @@ from app.services.message_service import create_message
 def dialog_id(app) -> Iterator[int]:
     with app.app_context():
         db.create_all()
-        client = Client(name="Message Customer", login="message-customer", email="message@example.com")
+        client = Client(
+            name="Message Customer",
+            login="message-customer",
+            email="message@example.com",
+        )
         db.session.add(client)
         db.session.flush()
         dialog = Dialog(client_id=client.id, subject="Message test", channel="Web")
