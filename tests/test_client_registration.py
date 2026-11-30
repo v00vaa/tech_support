@@ -94,7 +94,10 @@ def test_registration_rejects_unknown_primary_system_token(app, client):
 
 def test_client_registration_is_rate_limited(app, client):
     app.config["WTF_CSRF_ENABLED"] = False
-    app.config["RATELIMIT_ENABLED"] = True
+    app.config.update(
+        RATELIMIT_ENABLED=True,
+        RATELIMIT_STORAGE_URI="memory://",
+    )
     limiter.init_app(app)
 
     responses = [
