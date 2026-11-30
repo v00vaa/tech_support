@@ -84,7 +84,6 @@ from app.services.role_service import (
     can_manage_role_members,
     manage_role_members,
     save_role,
-    update_employee_active_state,
 )
 from app.services.routing_service import (
     delete_role_route,
@@ -1577,7 +1576,7 @@ def employee_delete(employee_id: int) -> ResponseReturnValue:
         flash("Нельзя отключить текущего пользователя.", "danger")
     else:
         try:
-            update_employee_active_state(employee, False)
+            employee_service.set_employee_active_state(employee, False)
             flash("Сотрудник отключен.", "info")
         except ValueError as error:
             db.session.rollback()
