@@ -15,8 +15,10 @@ from app.models import Client
 def app() -> Iterator[Flask]:
     application = create_app(
         Settings(
+            _env_file=None,
             database_url="sqlite+pysqlite:///:memory:",
             environment="testing",
+            rate_limit_storage_uri="memory://",
         )
     )
     application.config.update(TESTING=True)
