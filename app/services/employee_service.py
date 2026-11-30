@@ -25,17 +25,30 @@ def create_employee(
     return employee
 
 
-def update_employee(
-    employee: Employee, name: str, email: str, position: str, is_active: bool
-) -> Employee:
-    """Update profile and activity atomically, preserving an active administrator."""
+def _ensure_active_administrator_invariant(employee: Employee, is_active: bool) -> None:
     ensure_another_active_administrator(
         employee,
         will_remain_administrator=is_active and is_active_administrator(employee),
     )
+
+
+def update_employee(
+    employee: Employee, name: str, email: str, position: str, is_active: bool
+) -> Employee:
+    """Update profile and activity atomically, preserving an active administrator."""
+    _ensure_active_administrator_invariant(employee, is_active)
     employee.name = name
     employee.email = email
     employee.position = position
     employee.is_active = is_active
     db.session.commit()
+    return employee
+
+
+def set_employee_active_state(employee: Employee, is_active: bool) -> Employee:
+    """Activate or deactivate an employee without removing their account history."""
+    _ensure_active_administrator_invariant(employee, is_active)
+    if employee.is_active != is_active:
+        employee.is_active = is_active
+        db.session.commit()
     return employee
