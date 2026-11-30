@@ -270,14 +270,3 @@ def manage_role_members(
         # A scoped manager/HR assignment must not outlive membership in its main role.
         employee.roles = [role for role in employee.roles if role.scope_role_id != main_role.id]
     db.session.commit()
-
-
-def update_employee_active_state(employee: Employee, is_active: bool) -> None:
-    """Change employee activity while preserving at least one active administrator."""
-    will_remain_admin = is_active and is_active_administrator(employee)
-    ensure_another_active_administrator(
-        employee,
-        will_remain_administrator=will_remain_admin,
-    )
-    employee.is_active = is_active
-    db.session.commit()
