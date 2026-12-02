@@ -32,7 +32,7 @@ from app.models import (
 from app.services.rbac_service import ensure_rbac_catalogue
 from app.services.role_service import ensure_special_roles
 
-DEMO_PASSWORD = "1234"  # nosec B105 - fixed demo-only credential requested for local seed data
+DEMO_PASSWORD = "1234"  # nosec B105
 
 
 def _get_or_create_role(code: str, name: str, description: str) -> Role:
