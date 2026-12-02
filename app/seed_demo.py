@@ -265,6 +265,10 @@ def seed_demo_data() -> None:
     if route is None:
         route = RoleRoute(source_role=support_level_1, target_role=support_level_2)
         db.session.add(route)
+    for other_route in support_level_1.outgoing_routes:
+        if other_route is not route:
+            other_route.is_default = False
+            other_route.auto_forward_after_minutes = None
     route.is_default = True
     route.auto_forward_after_minutes = 60
 
