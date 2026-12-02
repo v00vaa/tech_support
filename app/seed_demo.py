@@ -32,7 +32,7 @@ from app.models import (
 from app.services.rbac_service import ensure_rbac_catalogue
 from app.services.role_service import ensure_special_roles
 
-DEMO_PASSWORD = "1234"
+DEMO_PASSWORD = "1234"  # nosec B105 - fixed demo-only credential requested for local seed data
 
 
 def _get_or_create_role(code: str, name: str, description: str) -> Role:
@@ -272,7 +272,7 @@ def seed_demo_data() -> None:
     route.is_default = True
     route.auto_forward_after_minutes = 60
 
-    dialogs = [
+    dialogs: list[tuple[Dialog, list[tuple[AuthorType, int | None, str, bool]]]] = [
         (
             _get_or_create_dialog(
                 client=ivan,
@@ -283,7 +283,12 @@ def seed_demo_data() -> None:
             ),
             [
                 (AuthorType.CLIENT, ivan.id, "После ввода логина страница остаётся пустой.", False),
-                (AuthorType.CLIENT, ivan.id, "Пробовал Chrome и Firefox — результат одинаковый.", False),
+                (
+                    AuthorType.CLIENT,
+                    ivan.id,
+                    "Пробовал Chrome и Firefox — результат одинаковый.",
+                    False,
+                ),
             ],
         ),
         (
@@ -311,7 +316,12 @@ def seed_demo_data() -> None:
                 days_ago=2,
             ),
             [
-                (AuthorType.CLIENT, company.id, "Сотруднику не приходит код входа на почту.", False),
+                (
+                    AuthorType.CLIENT,
+                    company.id,
+                    "Сотруднику не приходит код входа на почту.",
+                    False,
+                ),
                 (AuthorType.EMPLOYEE, dmitry.id, "Проверьте папки «Спам» и «Рассылки».", False),
                 (AuthorType.EMPLOYEE, dmitry.id, "Нужно запросить адрес почты сотрудника.", True),
                 (AuthorType.SYSTEM, None, "Ожидаем дополнительную информацию от клиента.", False),
@@ -327,7 +337,12 @@ def seed_demo_data() -> None:
                 days_ago=1,
             ),
             [
-                (AuthorType.CLIENT, alex.id, "Данные из основной системы перестали обновляться.", False),
+                (
+                    AuthorType.CLIENT,
+                    alex.id,
+                    "Данные из основной системы перестали обновляться.",
+                    False,
+                ),
                 (AuthorType.SYSTEM, None, "Обращение ожидает назначения специалиста.", False),
             ],
         ),
@@ -342,8 +357,18 @@ def seed_demo_data() -> None:
             ),
             [
                 (AuthorType.CLIENT, olga.id, "Нужно настроить обмен данными с 1С.", False),
-                (AuthorType.EMPLOYEE, sergey.id, "Подготовьте версию платформы и тип конфигурации.", False),
-                (AuthorType.EMPLOYEE, sergey.id, "Проверить совместимость API и формат выгрузки.", True),
+                (
+                    AuthorType.EMPLOYEE,
+                    sergey.id,
+                    "Подготовьте версию платформы и тип конфигурации.",
+                    False,
+                ),
+                (
+                    AuthorType.EMPLOYEE,
+                    sergey.id,
+                    "Проверить совместимость API и формат выгрузки.",
+                    True,
+                ),
             ],
         ),
         (
@@ -370,8 +395,18 @@ def seed_demo_data() -> None:
                 days_ago=5,
             ),
             [
-                (AuthorType.CLIENT, company.id, "Сотрудник потерял доступ после смены телефона.", False),
-                (AuthorType.EMPLOYEE, sergey.id, "Доступ восстановлен, повторный вход доступен.", False),
+                (
+                    AuthorType.CLIENT,
+                    company.id,
+                    "Сотрудник потерял доступ после смены телефона.",
+                    False,
+                ),
+                (
+                    AuthorType.EMPLOYEE,
+                    sergey.id,
+                    "Доступ восстановлен, повторный вход доступен.",
+                    False,
+                ),
                 (AuthorType.CLIENT, company.id, "Подтверждаю, всё работает.", False),
             ],
         ),
@@ -385,8 +420,18 @@ def seed_demo_data() -> None:
                 days_ago=10,
             ),
             [
-                (AuthorType.CLIENT, maria.id, "Подскажите, где изменить контактный телефон?", False),
-                (AuthorType.EMPLOYEE, anna.id, "Откройте профиль и выберите «Контактные данные».", False),
+                (
+                    AuthorType.CLIENT,
+                    maria.id,
+                    "Подскажите, где изменить контактный телефон?",
+                    False,
+                ),
+                (
+                    AuthorType.EMPLOYEE,
+                    anna.id,
+                    "Откройте профиль и выберите «Контактные данные».",
+                    False,
+                ),
                 (AuthorType.SYSTEM, None, "Обращение закрыто.", False),
             ],
         ),
