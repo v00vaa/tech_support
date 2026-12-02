@@ -13,7 +13,9 @@ def create_message(
     text: str,
     *,
     is_internal: bool = False,
+    commit: bool = True,
 ) -> Message:
+    """Create and flush a message; optionally leave commit to the caller's transaction."""
     message = Message(
         dialog_id=dialog_id,
         author_type=author_type,
@@ -22,7 +24,9 @@ def create_message(
         is_internal=is_internal,
     )
     db.session.add(message)
-    db.session.commit()
+    db.session.flush()
+    if commit:
+        db.session.commit()
     return message
 
 
