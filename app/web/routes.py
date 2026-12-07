@@ -751,7 +751,8 @@ def login() -> ResponseReturnValue:
         return redirect(url_for("main.index"))
     form = LoginForm()
     if form.validate_on_submit():
-        employee = db.session.scalar(db.select(Employee).where(Employee.email == form.email.data))
+        email = (form.email.data or "").strip().casefold()
+        employee = db.session.scalar(db.select(Employee).where(Employee.email == email))
         if employee and employee.is_active and employee.check_password(form.password.data):
             login_user(employee)
             flash("Вы успешно вошли в систему.", "success")
