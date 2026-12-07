@@ -28,7 +28,8 @@ from app.models.dialog import DialogStatus
 
 
 class LoginForm(FlaskForm):
-    email = StringField("Email", validators=[DataRequired(), Email()])
+    # Login identifiers may use internal domains such as .local in demo deployments.
+    email = StringField("Email", validators=[DataRequired(), Length(max=255)])
     password = PasswordField("Пароль", validators=[DataRequired()])
     submit = SubmitField("Войти")
 
