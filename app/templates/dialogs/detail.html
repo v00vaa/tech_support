@@ -140,7 +140,7 @@
       {% if has_older_messages and messages %}<div class="text-center"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('dialogs.dialog_detail', dialog_id=dialog.id, before=messages[0].id) }}">Загрузить более ранние сообщения</a></div>{% endif %}
       {% for message in messages %}
         <article class="messenger-message {{ message.author_type.value|lower }}">
-          <div class="small fw-semibold mb-1">{{ 'Вы' if message.author_type.value == 'CLIENT' else ('Сотрудник' if message.author_type.value == 'EMPLOYEE' else 'Система') }}</div>
+          <div class="small fw-semibold mb-1">{{ dialog.client.name if message.author_type.value == 'CLIENT' else ('Вы' if message.author_type.value == 'EMPLOYEE' and message.author_id == current_user.id else ('Сотрудник' if message.author_type.value == 'EMPLOYEE' else 'Система')) }}</div>
           <div>{{ message.text }}</div>
           {% for attachment in message.attachments %}
             <div class="mt-2">
