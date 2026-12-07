@@ -400,7 +400,7 @@ def test_login_logout_and_password_change_routes(
         administrator_role, _ = ensure_rbac_catalogue()
         employee = Employee(
             name="Login User",
-            email="login-user@example.com",
+            email="login-user@support.local",
             position="Support",
             password_hash="",
             is_active=True,
@@ -415,14 +415,15 @@ def test_login_logout_and_password_change_routes(
     assert client.get("/login").status_code == 200
     invalid_login = client.post(
         "/login",
-        data={"email": "login-user@example.com", "password": "wrong-password"},
+        data={"email": "login-user@support.local", "password": "wrong-password"},
     )
     assert invalid_login.status_code == 200
+    assert b"Invalid email address" not in invalid_login.data
 
     valid_login = client.post(
         "/login",
         data={
-            "email": "login-user@example.com",
+            "email": "  LOGIN-USER@SUPPORT.LOCAL  ",
             "password": "Temporary-password-123!",
         },
     )
