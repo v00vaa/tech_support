@@ -128,7 +128,7 @@ class ClientForm(FlaskForm):
 
 class EmployeeForm(FlaskForm):
     name = StringField("Имя", validators=[DataRequired(), Length(max=120)])
-    email = StringField("Email", validators=[DataRequired(), Email(), Length(max=255)])
+    email = StringField("Email", validators=[DataRequired(), Length(max=255)])
     position = StringField("Должность", validators=[DataRequired(), Length(max=120)])
     password = PasswordField("Пароль для входа", validators=[Optional(), Length(min=6, max=128)])
     is_active = BooleanField("Активен", default=True)
@@ -139,7 +139,7 @@ class EmployeeInvitationForm(FlaskForm):
     """Create a time-limited invitation for a new employee."""
 
     name = StringField("Имя", validators=[DataRequired(), Length(max=120)])
-    email = StringField("Email", validators=[DataRequired(), Email(), Length(max=255)])
+    email = StringField("Email", validators=[DataRequired(), Length(max=255)])
     role_id = SelectField("Основная роль", coerce=int, validators=[DataRequired()])
     position = StringField(
         "Должность",
