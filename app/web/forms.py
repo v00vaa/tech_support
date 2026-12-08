@@ -16,7 +16,6 @@ from wtforms import (
 )
 from wtforms.validators import (
     DataRequired,
-    Email,
     EqualTo,
     InputRequired,
     Length,
@@ -64,7 +63,7 @@ class ClientRegistrationForm(FlaskForm):
 
     login = StringField("Логин", validators=[DataRequired(), Length(min=3, max=80)])
     name = StringField("Имя для обращений", validators=[Optional(), Length(max=120)])
-    email = StringField("Email для связи", validators=[Optional(), Email(), Length(max=255)])
+    email = StringField("Email для связи", validators=[Optional(), Length(max=255)])
     phone = StringField("Телефон для связи", validators=[Optional(), Length(max=40)])
     password = PasswordField("Пароль", validators=[DataRequired(), Length(min=8, max=128)])
     confirm_password = PasswordField(
@@ -122,7 +121,7 @@ class ChangePasswordForm(FlaskForm):
 
 class ClientForm(FlaskForm):
     name = StringField("Имя", validators=[DataRequired(), Length(max=120)])
-    email = StringField("Email", validators=[DataRequired(), Email(), Length(max=255)])
+    email = StringField("Email", validators=[DataRequired(), Length(max=255)])
     phone = StringField("Телефон", validators=[Optional(), Length(max=40)])
     submit = SubmitField("Сохранить")
 
