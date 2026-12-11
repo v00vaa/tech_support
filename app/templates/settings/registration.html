@@ -8,7 +8,13 @@
   {% include "components/_settings_navigation.html" %}
 
   <section class="col-md-9 col-lg-8">
-    <header class="page-heading"><div><p class="page-eyebrow">Клиентские аккаунты</p><h1>Настройки регистрации</h1><p class="page-description">Выберите доступные способы создания учётных записей и контактные данные клиентов.</p></div></header>
+    <header class="page-heading">
+      <div>
+      <p class="page-eyebrow">Клиентские аккаунты</p>
+      <h1>Настройки регистрации</h1>
+      <p class="page-description">Выберите доступные способы создания учётных записей и контактные данные клиентов.</p>
+      </div>
+      </header>
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
       <div class="card mb-4">
