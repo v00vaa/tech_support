@@ -15,7 +15,8 @@
       <div class="small text-muted">История общения со службой поддержки</div>
       <ul class="nav nav-pills nav-fill mt-3" role="tablist">
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#client-tickets" type="button">Обращения</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#client-attachments" type="button">Файлы <span class="badge text-bg-light">{{ dialog_attachments|length }}</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#client-attachments" type="button">Файлы <span class="badge text-bg-light">{{ dialog_attachments|length }}</span></button>
+          </li>
       </ul>
     </div>
     <div class="tab-content client-ticket-list">
@@ -36,7 +37,9 @@
             {% if attachment.content_type.startswith('image/') %}
               <a href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}" alt="{{ attachment.filename }}" loading="lazy" class="client-attachment-preview"></a>
             {% else %}<span class="badge text-bg-light">Файл</span>{% endif %}
-            <div class="min-w-0 flex-grow-1"><a class="small text-break" href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}">{{ attachment.filename }}</a><div class="small text-muted">{{ (attachment.size_bytes / 1024)|round(1) }} КБ · {{ attachment.created_at.strftime('%d.%m.%Y %H:%M') }}</div></div>
+            <div class="min-w-0 flex-grow-1"><a class="small text-break" href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}">{{ attachment.filename }}</a>
+              <div class="small text-muted">{{ (attachment.size_bytes / 1024)|round(1) }} КБ · {{ attachment.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+              </div>
           </div>
         {% else %}<p class="small text-muted p-3 mb-0">Вложений пока нет.</p>{% endfor %}
       </div>
@@ -51,8 +54,10 @@
     </header>
 
     <div class="client-chat-log" id="client-chat-log" aria-live="polite">
-      {% if request.args.get('before') %}<div class="text-center"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('portal.dialog_detail', dialog_id=dialog.id) }}">К последним сообщениям</a></div>{% endif %}
-      {% if has_older_messages and messages %}<div class="text-center"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('portal.dialog_detail', dialog_id=dialog.id, before=messages[0].id) }}">Загрузить более ранние сообщения</a></div>{% endif %}
+      {% if request.args.get('before') %}<div class="text-center"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('portal.dialog_detail', dialog_id=dialog.id) }}">К последним сообщениям</a>
+        </div>{% endif %}
+      {% if has_older_messages and messages %}<div class="text-center"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('portal.dialog_detail', dialog_id=dialog.id, before=messages[0].id) }}">Загрузить более ранние сообщения</a>
+        </div>{% endif %}
       {% for message in messages %}
         <article class="client-message {{ message.author_type.value|lower }}">
           <div class="small fw-semibold mb-1">{{ 'Вы' if message.author_type.value == 'CLIENT' else ('Служба поддержки' if message.author_type.value == 'EMPLOYEE' else 'Система') }}</div>
@@ -91,7 +96,8 @@
           {{ form.attachments(class_="form-control form-control-sm mb-2", multiple=true, accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip") }}
           <div class="small text-muted mb-2">До 5 файлов, не более 10 МБ каждый.</div>
           <div class="moderation-feedback alert d-none mb-2" data-moderation-feedback role="status" aria-live="polite"></div>
-          <div class="moderation-processing small mb-2 d-none" data-moderation-processing role="status"><span class="spinner-border" aria-hidden="true"></span><span>Обработка сообщения…</span></div>
+          <div class="moderation-processing small mb-2 d-none" data-moderation-processing role="status"><span class="spinner-border" aria-hidden="true"></span><span>Обработка сообщения…</span>
+            </div>
           {% for error in form.text.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
           <div class="d-flex justify-content-end">{{ form.submit(class_="btn btn-primary") }}</div>
         </form>
