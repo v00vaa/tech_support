@@ -20,13 +20,15 @@
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#role-queues" type="button">Очереди</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#client-dialogs" type="button">Клиент</button></li>
       {% if can_view_notes %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#notes-panel" type="button">Заметки</button></li>{% endif %}
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attachments-panel" type="button">Файлы <span class="badge text-bg-light">{{ dialog_attachments|length }}</span></button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attachments-panel" type="button">Файлы <span class="badge text-bg-light">{{ dialog_attachments|length }}</span></button>
+        </li>
     </ul>
     <div class="tab-content messenger-list">
       <div class="tab-pane fade show active" id="my-dialogs">
         {% for item in own_dialogs %}
           <a class="messenger-item {% if item.id == dialog.id %}active{% endif %}" href="{{ url_for('dialogs.dialog_detail', dialog_id=item.id) }}" data-chat-item>
-            <div class="d-flex justify-content-between gap-2"><strong class="text-truncate">#{{ item.id }} · {{ item.subject }}</strong><span class="badge text-bg-light">{{ item.status.value.replace('_',' ') }}</span></div>
+            <div class="d-flex justify-content-between gap-2"><strong class="text-truncate">#{{ item.id }} · {{ item.subject }}</strong><span class="badge text-bg-light">{{ item.status.value.replace('_',' ') }}</span>
+              </div>
             <div class="small text-muted mt-1">{{ item.client.name }} · {{ item.updated_at.strftime('%d.%m %H:%M') }}</div>
           </a>
         {% else %}<p class="text-muted small p-3 mb-0">У вас пока нет обращений в ответственности.</p>{% endfor %}
@@ -88,7 +90,9 @@
             {% if attachment.content_type.startswith('image/') %}
               <a href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}" alt="{{ attachment.filename }}" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:.5rem"></a>
             {% else %}<span class="badge text-bg-light">Файл</span>{% endif %}
-            <div class="min-w-0 flex-grow-1"><a class="small text-break" href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}">{{ attachment.filename }}</a><div class="small text-muted">{{ (attachment.size_bytes / 1024)|round(1) }} КБ · {{ attachment.created_at.strftime('%d.%m.%Y %H:%M') }}</div></div>
+            <div class="min-w-0 flex-grow-1"><a class="small text-break" href="{{ url_for('messages.attachment_download', attachment_id=attachment.id) }}">{{ attachment.filename }}</a>
+              <div class="small text-muted">{{ (attachment.size_bytes / 1024)|round(1) }} КБ · {{ attachment.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+              </div>
           </div>
         {% else %}<p class="small text-muted p-3 mb-0">Вложений пока нет.</p>{% endfor %}
       </div>
@@ -136,8 +140,10 @@
     </header>
 
     <div class="messenger-log" id="chat-log" aria-live="polite">
-      {% if request.args.get('before') %}<div class="text-center"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('dialogs.dialog_detail', dialog_id=dialog.id) }}">К последним сообщениям</a></div>{% endif %}
-      {% if has_older_messages and messages %}<div class="text-center"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('dialogs.dialog_detail', dialog_id=dialog.id, before=messages[0].id) }}">Загрузить более ранние сообщения</a></div>{% endif %}
+      {% if request.args.get('before') %}<div class="text-center"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('dialogs.dialog_detail', dialog_id=dialog.id) }}">К последним сообщениям</a>
+        </div>{% endif %}
+      {% if has_older_messages and messages %}<div class="text-center"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('dialogs.dialog_detail', dialog_id=dialog.id, before=messages[0].id) }}">Загрузить более ранние сообщения</a>
+        </div>{% endif %}
       {% for message in messages %}
         <article class="messenger-message {{ message.author_type.value|lower }}">
           <div class="small fw-semibold mb-1">{{ dialog.client.name if message.author_type.value == 'CLIENT' else ('Вы' if message.author_type.value == 'EMPLOYEE' and message.author_id == current_user.id else ('Сотрудник' if message.author_type.value == 'EMPLOYEE' else 'Система')) }}</div>
