@@ -6,7 +6,11 @@
   {% include "components/_settings_navigation.html" %}
   <section class="col-md-9 col-lg-10">
     <header class="page-heading">
-      <div><p class="page-eyebrow">Безопасность сообщений</p><h1>Журнал модерации</h1><p class="page-description">Все решения проверки клиентских сообщений: принятые, отклонённые и пропущенные проверки.</p></div>
+      <div>
+        <p class="page-eyebrow">Безопасность сообщений</p>
+        <h1>Журнал модерации</h1>
+        <p class="page-description">Все решения проверки клиентских сообщений: принятые, отклонённые и пропущенные проверки.</p>
+        </div>
       <a class="btn btn-outline-secondary" href="{{ url_for('settings.moderation_settings') }}">Настройки фильтров</a>
     </header>
     <div class="alert alert-warning">
