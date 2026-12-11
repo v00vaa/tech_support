@@ -34,21 +34,32 @@
         <div class="card-header fw-semibold">{{ category }}</div>
         <div class="card-body row g-3">
           {% if category == 'Клиенты' %}
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="clients.view"><span><strong>Просмотр клиентов</strong><small class="d-block text-muted">Открывать список и карточки клиентов</small></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="clients.view,clients.edit,clients.delete"><span><strong>Управление клиентами</strong><small class="d-block text-muted">Просмотр, изменение и удаление карточек</small></span></label></div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="clients.view"><span><strong>Просмотр клиентов</strong><small class="d-block text-muted">Открывать список и карточки клиентов</small></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="clients.view,clients.edit,clients.delete"><span><strong>Управление клиентами</strong><small class="d-block text-muted">Просмотр, изменение и удаление карточек</small></span></label>
+              </div>
           {% elif category == 'Сотрудники' %}
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="employees.view"><span><strong>Просмотр сотрудников</strong></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="employees.view,employees.create,employees.edit,employees.deactivate,employees.assign_roles"><span><strong>Управление сотрудниками</strong><small class="d-block text-muted">Добавление, изменение, отключение и назначение ролей</small></span></label></div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="employees.view"><span><strong>Просмотр сотрудников</strong></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="employees.view,employees.create,employees.edit,employees.deactivate,employees.assign_roles"><span><strong>Управление сотрудниками</strong><small class="d-block text-muted">Добавление, изменение, отключение и назначение ролей</small></span></label>
+              </div>
           {% elif category == 'Обращения' %}
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view"><span><strong>Просмотр обращений</strong></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status"><span><strong>Работа с обращениями</strong><small class="d-block text-muted">Ответы клиентам и изменение статуса</small></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status,dialogs.manage,dialogs.transfer,dialogs.route_to_role"><span><strong>Полное управление обращениями</strong><small class="d-block text-muted">Изменение и передача диалогов</small></span></label></div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view"><span><strong>Просмотр обращений</strong></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status"><span><strong>Работа с обращениями</strong><small class="d-block text-muted">Ответы клиентам и изменение статуса</small></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status,dialogs.manage,dialogs.transfer,dialogs.route_to_role"><span><strong>Полное управление обращениями</strong><small class="d-block text-muted">Изменение и передача диалогов</small></span></label>
+              </div>
           {% elif category == 'Роли и управление' %}
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="roles.view"><span><strong>Просмотр ролей</strong></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="roles.view,roles.create,roles.edit,roles.assign_permissions"><span><strong>Управление ролями</strong><small class="d-block text-muted">Создание и настройка ролей</small></span></label></div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="roles.view"><span><strong>Просмотр ролей</strong></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="roles.view,roles.create,roles.edit,roles.assign_permissions"><span><strong>Управление ролями</strong><small class="d-block text-muted">Создание и настройка ролей</small></span></label>
+              </div>
           {% elif category == 'Настройки' %}
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="settings.view"><span><strong>Просмотр настроек</strong></span></label></div>
-            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="settings.view,settings.edit"><span><strong>Изменение настроек</strong></span></label></div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="settings.view"><span><strong>Просмотр настроек</strong></span></label>
+              </div>
+            <div class="col-md-6"><label class="border rounded p-3 d-flex gap-2 h-100"><input class="form-check-input mt-1 permission-bundle" type="checkbox" data-codes="settings.view,settings.edit"><span><strong>Изменение настроек</strong></span></label>
+              </div>
           {% endif %}
         </div>
       </div>
