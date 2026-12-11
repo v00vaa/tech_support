@@ -6,7 +6,11 @@
 
   <section class="col-md-9 col-lg-10">
     <header class="page-heading">
-      <div><p class="page-eyebrow"><a href="{{ url_for('settings.role_list') }}">Все роли</a> · Настройка доступа</p><h1>Разрешения роли «{{ role.name }}»</h1><p class="page-description">Простые настройки подходят для типовых задач. Дополнительные позволяют управлять каждым правом отдельно.</p></div>
+      <div>
+        <p class="page-eyebrow"><a href="{{ url_for('settings.role_list') }}">Все роли</a> · Настройка доступа</p>
+        <h1>Разрешения роли «{{ role.name }}»</h1>
+        <p class="page-description">Простые настройки подходят для типовых задач. Дополнительные позволяют управлять каждым правом отдельно.</p>
+        </div>
       <span class="badge text-bg-secondary">{{ current_codes|length }} назначено</span>
     </header>
     <div class="alert alert-info">
@@ -24,23 +28,34 @@
       </div>
       <section id="simple-permissions">
         <div class="card mb-3"><div class="card-header fw-semibold">Клиенты</div><div class="card-body row g-3">
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="clients.view"><span class="form-check-label fw-semibold">Просмотр клиентов</span><span class="form-text d-block">Список и карточки клиентов</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="clients.view,clients.edit,clients.delete"><span class="form-check-label fw-semibold">Управление клиентами</span><span class="form-text d-block">Просмотр, изменение и удаление карточек</span></label></div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="clients.view"><span class="form-check-label fw-semibold">Просмотр клиентов</span><span class="form-text d-block">Список и карточки клиентов</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="clients.view,clients.edit,clients.delete"><span class="form-check-label fw-semibold">Управление клиентами</span><span class="form-text d-block">Просмотр, изменение и удаление карточек</span></label>
+            </div>
         </div></div>
         <div class="card mb-3"><div class="card-header fw-semibold">Сотрудники</div><div class="card-body row g-3">
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="employees.view"><span class="form-check-label fw-semibold">Просмотр сотрудников</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="employees.view,employees.create,employees.edit,employees.deactivate,employees.assign_roles"><span class="form-check-label fw-semibold">Управление сотрудниками</span><span class="form-text d-block">Добавление, изменение, отключение и назначение ролей</span></label></div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="employees.view"><span class="form-check-label fw-semibold">Просмотр сотрудников</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="employees.view,employees.create,employees.edit,employees.deactivate,employees.assign_roles"><span class="form-check-label fw-semibold">Управление сотрудниками</span><span class="form-text d-block">Добавление, изменение, отключение и назначение ролей</span></label>
+            </div>
         </div></div>
         <div class="card mb-3"><div class="card-header fw-semibold">Обращения</div><div class="card-body row g-3">
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view"><span class="form-check-label fw-semibold">Просмотр обращений</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status"><span class="form-check-label fw-semibold">Работа с обращениями</span><span class="form-text d-block">Ответы клиентам и изменение статуса</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status,dialogs.manage,dialogs.transfer,dialogs.route_to_role"><span class="form-check-label fw-semibold">Полное управление обращениями</span><span class="form-text d-block">Изменение и передача диалогов</span></label></div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view"><span class="form-check-label fw-semibold">Просмотр обращений</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status"><span class="form-check-label fw-semibold">Работа с обращениями</span><span class="form-text d-block">Ответы клиентам и изменение статуса</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="dialogs.view,dialogs.reply,dialogs.change_status,dialogs.manage,dialogs.transfer,dialogs.route_to_role"><span class="form-check-label fw-semibold">Полное управление обращениями</span><span class="form-text d-block">Изменение и передача диалогов</span></label>
+            </div>
         </div></div>
         <div class="card mb-3"><div class="card-header fw-semibold">Роли и настройки</div><div class="card-body row g-3">
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="roles.view"><span class="form-check-label fw-semibold">Просмотр ролей</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="roles.view,roles.create,roles.edit,roles.assign_permissions"><span class="form-check-label fw-semibold">Управление ролями</span><span class="form-text d-block">Создание ролей и настройка прав</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="settings.view"><span class="form-check-label fw-semibold">Просмотр настроек</span></label></div>
-          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="settings.view,settings.edit"><span class="form-check-label fw-semibold">Изменение настроек</span></label></div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="roles.view"><span class="form-check-label fw-semibold">Просмотр ролей</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="roles.view,roles.create,roles.edit,roles.assign_permissions"><span class="form-check-label fw-semibold">Управление ролями</span><span class="form-text d-block">Создание ролей и настройка прав</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="settings.view"><span class="form-check-label fw-semibold">Просмотр настроек</span></label>
+            </div>
+          <div class="col-md-6"><label class="form-check border rounded p-3"><input class="form-check-input permission-bundle" type="checkbox" data-codes="settings.view,settings.edit"><span class="form-check-label fw-semibold">Изменение настроек</span></label>
+            </div>
         </div></div>
         <div class="alert alert-secondary small">Внутренние заметки, маршрутизация, управление составом ролей и глобальные полномочия вынесены в дополнительные настройки, чтобы их нельзя было случайно выдать вместе с обычными правами.</div>
       </section>
@@ -58,7 +73,8 @@
         </div></div>
         {% endfor %}
       </section>
-      <div class="d-flex gap-2 mt-3">{{ form.submit(class_='btn btn-primary', value='Сохранить разрешения') }}<a class="btn btn-outline-secondary" href="{{ url_for('settings.role_list') }}">Отмена</a></div>
+      <div class="d-flex gap-2 mt-3">{{ form.submit(class_='btn btn-primary', value='Сохранить разрешения') }}<a class="btn btn-outline-secondary" href="{{ url_for('settings.role_list') }}">Отмена</a>
+        </div>
     </form>
   </section>
 </div>
