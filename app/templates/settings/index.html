@@ -5,7 +5,13 @@
   {% include "components/_settings_navigation.html" %}
 
   <section class="col-md-9 col-lg-10">
-    <header class="page-heading"><div><p class="page-eyebrow">Конфигурация системы</p><h1>Общие настройки</h1><p class="page-description">Настройте хранение обращений и параметры клиентского кабинета. Управление ролями и составом сотрудников доступно в разделе «Роли».</p></div></header>
+    <header class="page-heading">
+      <div>
+      <p class="page-eyebrow">Конфигурация системы</p>
+      <h1>Общие настройки</h1>
+      <p class="page-description">Настройте хранение обращений и параметры клиентского кабинета. Управление ролями и составом сотрудников доступно в разделе «Роли».</p>
+      </div>
+      </header>
     <form method="post" class="card mt-4">
       {{ form.hidden_tag() }}
       <div class="card-body">
