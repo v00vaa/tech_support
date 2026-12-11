@@ -1,8 +1,15 @@
 {% extends "layout.html" %}
 {% block title %}Страница не найдена · Support Desk{% endblock %}
+
 {% block content %}
 <section class="empty-state py-5">
-  <p class="display-1 fw-bold text-primary mb-2">404</p><h1 class="h3">Страница не найдена</h1><p class="mx-auto">Возможно, ссылка устарела или страница была перемещена.</p>
-  <a class="btn btn-primary mt-2" href="{{ url_for('main.index') }}">Вернуться на главную</a>
+  <p class="display-1 fw-bold text-primary mb-2">404</p>
+  <h1 class="h3">Страница не найдена</h1>
+  <p class="mx-auto">
+    Возможно, ссылка устарела или страница была перемещена.
+  </p>
+  <a class="btn btn-primary mt-2" href="{{ url_for('main.index') }}">
+    Вернуться на главную
+  </a>
 </section>
 {% endblock %}
