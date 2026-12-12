@@ -403,7 +403,7 @@ def _record_moderation_rejection(
             author_type=AuthorType.SYSTEM,
             author_id=None,
             text=(
-                f"Сообщение не отправлено. Причина: {reason}\\n"
+                f"Сообщение не отправлено. Причина: {reason}\n"
                 "Исправьте текст с учётом рекомендации и отправьте его повторно."
             ),
             is_internal=False,
