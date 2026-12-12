@@ -614,9 +614,7 @@ def test_accepted_customer_message_is_not_recorded_in_moderation_journal(
     )
     assert response.status_code == 302
     with app.app_context():
-        dialog = db.session.scalar(
-            db.select(Dialog).where(Dialog.subject == "Allowed request")
-        )
+        dialog = db.session.scalar(db.select(Dialog).where(Dialog.subject == "Allowed request"))
         assert dialog is not None
         event = db.session.scalar(
             db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog.id)
