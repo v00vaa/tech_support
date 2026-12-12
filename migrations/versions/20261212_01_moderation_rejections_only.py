@@ -20,7 +20,7 @@ def upgrade() -> None:
     # Preserve old rejected events by creating a dialog when an event predates one.
     orphaned_events = bind.execute(
         sa.text(
-            "SELECT id, client_id, created_at FROM moderation_events "
+            "SELECT id, client_id, created_at, reason FROM moderation_events "
             "WHERE decision = 'REJECTED' AND dialog_id IS NULL ORDER BY id"
         )
     ).mappings()
@@ -39,7 +39,7 @@ def upgrade() -> None:
             sa.text(
                 "INSERT INTO dialogs "
                 "(client_id, subject, status, channel, created_at, updated_at) "
-                "VALUES (:client_id, :subject, 'OPEN', 'Web', :created_at, :created_at) "
+                "VALUES (:client_id, :subject, 'WAITING_CLIENT', 'Web', :created_at, :created_at) "
                 "RETURNING id"
             ),
             {
@@ -51,6 +51,21 @@ def upgrade() -> None:
         bind.execute(
             sa.text("UPDATE moderation_events SET dialog_id = :dialog_id WHERE id = :event_id"),
             {"dialog_id": dialog_id, "event_id": event["id"]},
+        )
+        bind.execute(
+            sa.text(
+                "INSERT INTO messages "
+                "(dialog_id, author_type, author_id, text, is_internal, created_at, updated_at, moderation_status) "
+                "VALUES (:dialog_id, 'SYSTEM', NULL, :text, false, :created_at, :created_at, 'ACCEPTED')"
+            ),
+            {
+                "dialog_id": dialog_id,
+                "text": (
+                    f"Сообщение не отправлено. Причина: {event['reason']}\\n"
+                    "Исправьте текст с учётом рекомендации и отправьте его повторно."
+                ),
+                "created_at": event["created_at"],
+            },
         )
 
     # Accepted and bypassed decisions are deliberately not part of this journal.
