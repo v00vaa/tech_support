@@ -2903,11 +2903,15 @@ def moderation_events() -> ResponseReturnValue:
     per_page = 50
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
-    events = db.session.scalars(
-        query.order_by(ModerationEvent.created_at.desc(), ModerationEvent.id.desc())
-        .offset((page - 1) * per_page)
-        .limit(per_page)
-    ).unique().all()
+    events = (
+        db.session.scalars(
+            query.order_by(ModerationEvent.created_at.desc(), ModerationEvent.id.desc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        )
+        .unique()
+        .all()
+    )
     return render_template(
         "settings/moderation_events.html",
         events=events,
