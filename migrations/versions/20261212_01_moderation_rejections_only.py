@@ -61,7 +61,7 @@ def upgrade() -> None:
             {
                 "dialog_id": dialog_id,
                 "text": (
-                    f"Сообщение не отправлено. Причина: {event['reason']}\\n"
+                    f"Сообщение не отправлено. Причина: {event['reason']}\n"
                     "Исправьте текст с учётом рекомендации и отправьте его повторно."
                 ),
                 "created_at": event["created_at"],
