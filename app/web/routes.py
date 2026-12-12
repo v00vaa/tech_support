@@ -914,6 +914,7 @@ def portal_dialog_create() -> ResponseReturnValue:
         destination = url_for("portal.dialog_detail", dialog_id=dialog.id)
 
         if moderation.decision == "REJECTED":
+            dialog.status = DialogStatus.WAITING_CLIENT
             _record_moderation_rejection(
                 dialog_id=dialog.id,
                 message=raw_message,
