@@ -384,6 +384,10 @@ def _record_moderation_rejection(
         return
 
     reason = result.reason or "Сообщение не соответствует правилам обработки обращений."
+    dialog = db.session.get(Dialog, dialog_id)
+    if dialog is not None:
+        dialog.updated_at = datetime.now(UTC)
+
     db.session.add(
         ModerationEvent(
             dialog_id=dialog_id,
@@ -2896,11 +2900,13 @@ def moderation_events() -> ResponseReturnValue:
     query = db.select(ModerationEvent).options(
         joinedload(ModerationEvent.dialog).joinedload(Dialog.client)
     )
+    count_query = db.select(func.count()).select_from(ModerationEvent)
     if source_filter in {"blocked_words", "classifier"}:
         query = query.where(ModerationEvent.source == source_filter)
+        count_query = count_query.where(ModerationEvent.source == source_filter)
     else:
         source_filter = ""
-    total = db.session.scalar(db.select(func.count()).select_from(query.subquery())) or 0
+    total = db.session.scalar(count_query) or 0
     per_page = 50
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(page, pages)
