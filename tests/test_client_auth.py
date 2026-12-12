@@ -500,7 +500,7 @@ def test_classifier_rejects_invalid_customer_message_in_background(
     rejected_dialog_response = client.get(f"/portal/dialogs/{dialog_id}")
     assert rejected_dialog_response.status_code == 200
     assert b"Bad message" not in rejected_dialog_response.data
-    assert b"Сообщение не отправлено." in rejected_dialog_response.data
+    assert "Сообщение не отправлено.".encode() in rejected_dialog_response.data
 
     retry_response = client.post(
         f"/portal/dialogs/{dialog_id}",
