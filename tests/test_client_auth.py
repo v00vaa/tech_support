@@ -10,6 +10,7 @@ from app.models import (
     AuthorType,
     Client,
     Dialog,
+    DialogStatus,
     Employee,
     GeneralSettings,
     Message,
