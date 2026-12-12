@@ -249,7 +249,7 @@ def test_employee_and_customer_session_ids_are_namespaced() -> None:
     assert employee.get_id() == "employee:7"
 
 
-def test_customer_cannot_create_dialog_with_blocked_words(client, customer_records, app) -> None:
+def test_customer_creates_dialog_and_records_blocked_message_with_words(client, customer_records, app) -> None:
     with app.app_context():
         db.session.add_all(
             [
@@ -272,23 +272,29 @@ def test_customer_cannot_create_dialog_with_blocked_words(client, customer_recor
         data={"subject": "Blocked request", "message": "This is SPAM"},
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 302
     with app.app_context():
         blocked_dialog = db.session.scalar(
             db.select(Dialog).where(Dialog.subject == "Blocked request")
         )
-        assert blocked_dialog is None
+        assert blocked_dialog is not None
         event = db.session.scalar(
             db.select(ModerationEvent).where(ModerationEvent.message_text == "This is SPAM")
         )
         assert event is not None
-        assert event.client_id == customer_records[0]
-        assert event.dialog_id is None
+        assert event.dialog_id == blocked_dialog.id
         assert event.source == "blocked_words"
-        assert event.decision == "REJECTED"
         assert event.matched_value == "spam"
         assert event.match_type == "WHOLE_WORD"
         assert event.review_status == "NEW"
+        feedback = db.session.scalar(
+            db.select(Message).where(
+                Message.dialog_id == blocked_dialog.id,
+                Message.author_type == AuthorType.SYSTEM,
+                Message.text.startswith("Сообщение не отправлено."),
+            )
+        )
+        assert feedback is not None
 
 
 def test_customer_cannot_reply_with_blocked_words(client, customer_records, app) -> None:
@@ -469,14 +475,22 @@ def test_classifier_rejects_invalid_customer_message_in_background(
         assert message.moderation_status == "REJECTED"
         assert message.moderation_reason == "Сообщение содержит оскорбления."
         event = db.session.scalar(
-            db.select(ModerationEvent).where(ModerationEvent.message_id == message.id)
+            db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog.id)
         )
         assert event is not None
+        assert event.message_text == message.text
         assert event.source == "classifier"
-        assert event.decision == "REJECTED"
         assert event.model_name == "qwen2.5:3b"
         assert event.category == "abuse"
         assert event.confidence == 0.99
+        feedback = db.session.scalar(
+            db.select(Message).where(
+                Message.dialog_id == dialog.id,
+                Message.author_type == AuthorType.SYSTEM,
+                Message.text.startswith("Сообщение не отправлено."),
+            )
+        )
+        assert feedback is not None
         dialog_id = dialog.id
 
     retry_response = client.post(
@@ -580,7 +594,7 @@ def test_customer_cannot_open_moderation_journal(client, customer_records) -> No
     assert response.status_code == 403
 
 
-def test_accepted_customer_message_is_recorded_in_moderation_journal(
+def test_accepted_customer_message_is_not_recorded_in_moderation_journal(
     client, customer_records, app
 ) -> None:
     with app.app_context():
@@ -596,11 +610,20 @@ def test_accepted_customer_message_is_recorded_in_moderation_journal(
     )
     assert response.status_code == 302
     with app.app_context():
-        event = db.session.scalar(
-            db.select(ModerationEvent).where(ModerationEvent.message_id.is_not(None))
+        dialog = db.session.scalar(
+            db.select(Dialog).where(Dialog.subject == "Allowed request")
         )
-        assert event is not None
-        assert event.decision == "ACCEPTED"
-        assert event.source == "blocked_words"
-        assert event.message_text == ""
-        assert event.message_id is not None
+        assert dialog is not None
+        event = db.session.scalar(
+            db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog.id)
+        )
+        assert event is None
+        accepted_message = db.session.scalar(
+            db.select(Message).where(
+                Message.dialog_id == dialog.id,
+                Message.author_type == AuthorType.CLIENT,
+                Message.text == "Normal support request",
+            )
+        )
+        assert accepted_message is not None
+        assert accepted_message.moderation_status == "ACCEPTED"
