@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% block title %}Журнал модерации · Support Desk{% endblock %}
+{% block title %}Журнал блокировок · Support Desk{% endblock %}
 {% block content %}
 <div class="row g-4">
   {% set active_settings_section = 'moderation' %}
@@ -8,77 +8,75 @@
     <header class="page-heading">
       <div>
         <p class="page-eyebrow">Безопасность сообщений</p>
-        <h1>Журнал модерации</h1>
-        <p class="page-description">Все решения проверки клиентских сообщений: принятые, отклонённые и пропущенные проверки.</p>
-        </div>
-      <a class="btn btn-outline-secondary" href="{{ url_for('settings.moderation_settings') }}">Настройки фильтров</a>
+        <h1>Журнал блокировок</h1>
+        <p class="page-description">
+          Заблокированные сообщения клиентов и причины отклонения.
+        </p>
+      </div>
+      <a class="btn btn-outline-secondary" href="{{ url_for('settings.moderation_settings') }}">
+        Настройки фильтров
+      </a>
     </header>
     <div class="alert alert-warning">
-      В журнале сохраняется исходный текст каждого проверенного сообщения. Доступ к журналу ограничен сотрудниками с правом просмотра настроек. Разбор отклонений требует права редактирования настроек.
+      В журнал попадают только заблокированные сообщения. Исходный текст и причина
+      сохраняются отдельно от истории сообщений, а клиент получает системное пояснение
+      в диалоге.
     </div>
     <form method="get" class="card card-body mb-3">
       <div class="row g-2 align-items-end">
         <div class="col-md-4">
-          <label class="form-label" for="decision">Решение</label>
-          <select class="form-select" id="decision" name="decision">
-            <option value="">Все</option>
-            <option value="ACCEPTED" {% if decision_filter == 'ACCEPTED' %}selected{% endif %}>Принято</option>
-            <option value="REJECTED" {% if decision_filter == 'REJECTED' %}selected{% endif %}>Отклонено</option>
-            <option value="BYPASSED" {% if decision_filter == 'BYPASSED' %}selected{% endif %}>Проверка пропущена</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="source">Источник</label>
+          <label class="form-label" for="source">Источник блокировки</label>
           <select class="form-select" id="source" name="source">
             <option value="">Все</option>
             <option value="blocked_words" {% if source_filter == 'blocked_words' %}selected{% endif %}>Словарь</option>
             <option value="classifier" {% if source_filter == 'classifier' %}selected{% endif %}>Классификатор</option>
-            <option value="none" {% if source_filter == 'none' %}selected{% endif %}>Без фильтров</option>
           </select>
         </div>
-        <div class="col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Применить фильтры</button></div>
+        <div class="col-md-4">
+          <button class="btn btn-outline-primary w-100" type="submit">Применить фильтр</button>
+        </div>
       </div>
-      <div class="small text-muted mt-2">Найдено записей: {{ total }}. На странице — до 50.</div>
+      <div class="small text-muted mt-2">Найдено записей: {{ total }}. На странице – до 50.</div>
     </form>
     {% if not events %}
-      <div class="card"><div class="card-body text-muted">Записей пока нет.</div></div>
+      <div class="card"><div class="card-body text-muted">Заблокированных сообщений пока нет.</div></div>
     {% endif %}
     {% for event in events %}
       <article class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between gap-2">
-          <strong>Событие #{{ event.id }} · {{ event.created_at.strftime('%d.%m.%Y %H:%M') }}</strong>
-          <span class="badge {% if event.decision == 'REJECTED' %}text-bg-danger{% elif event.decision == 'BYPASSED' %}text-bg-secondary{% else %}text-bg-success{% endif %}">
-            {{ {"ACCEPTED": "Принято", "REJECTED": "Отклонено", "BYPASSED": "Проверка пропущена"}.get(event.decision, event.decision) }}
+          <strong>Блокировка #{{ event.id }} · {{ event.created_at.strftime('%d.%m.%Y %H:%M') }}</strong>
+          <span class="badge {% if event.review_status == 'NEW' %}text-bg-warning{% else %}text-bg-success{% endif %}">
+            {% if event.review_status == 'NEW' %}Ожидает разбора{% elif event.review_status == 'REVIEWED' %}Блокировка подтверждена{% else %}Ложное срабатывание{% endif %}
           </span>
-          {% if event.decision == 'REJECTED' %}
-            <span class="badge {% if event.review_status == 'NEW' %}text-bg-warning{% else %}text-bg-success{% endif %}">
-              {% if event.review_status == 'NEW' %}Ожидает разбора{% elif event.review_status == 'REVIEWED' %}Отклонение подтверждено{% else %}Ложное срабатывание{% endif %}
-            </span>
-          {% endif %}
         </div>
         <div class="card-body">
           <div class="row g-3 mb-3">
-            <div class="col-md-4"><span class="text-muted">Клиент:</span>
-              {% if event.client_id and clients.get(event.client_id) %}
-                {{ clients[event.client_id].name }} (#{{ event.client_id }})
-              {% else %}аккаунт удалён{% endif %}
+            <div class="col-md-4">
+              <span class="text-muted">Клиент:</span>
+              {{ event.dialog.client.name }} (#{{ event.dialog.client_id }})
             </div>
-            <div class="col-md-4"><span class="text-muted">Источник:</span>
-              {% if event.source == 'blocked_words' %}Словарь запрещённых слов{% elif event.source == 'classifier' %}AI-классификатор{% else %}{{ event.source }}{% endif %}
+            <div class="col-md-4">
+              <span class="text-muted">Источник:</span>
+              {% if event.source == 'blocked_words' %}Словарь запрещённых выражений
+              {% elif event.source == 'classifier' %}AI-классификатор
+              {% else %}{{ event.source }}{% endif %}
             </div>
-            <div class="col-md-4"><span class="text-muted">Обращение:</span>
-              {% if event.dialog_id %}#{{ event.dialog_id }}{% else %}Новое обращение{% endif %}
+            <div class="col-md-4">
+              <span class="text-muted">Обращение:</span>
+              <a href="{{ url_for('dialogs.dialog_detail', dialog_id=event.dialog_id) }}">#{{ event.dialog_id }}</a>
             </div>
           </div>
-          <div class="mb-2"><strong>Текст сообщения</strong></div>
-          <pre class="bg-body-tertiary rounded p-3 text-wrap mb-3">{% if event.message_text %}{{ event.message_text }}{% elif event.message_id %}Текст принятого сообщения хранится в обращении (сообщение #{{ event.message_id }}).{% else %}Исходный текст не сохранялся.{% endif %}</pre>
+          <div class="mb-2"><strong>Заблокированный текст</strong></div>
+          <pre class="bg-body-tertiary rounded p-3 text-wrap mb-3">{{ event.message_text }}</pre>
           <div><strong>Причина:</strong> {{ event.reason }}</div>
           {% if event.model_name %}<div><strong>Модель:</strong> {{ event.model_name }}</div>{% endif %}
-          {% if event.matched_value %}<div><strong>Совпавшая запись:</strong> {{ event.matched_value }} ({{ event.match_type }})</div>{% endif %}
+          {% if event.matched_value %}
+            <div><strong>Сработавший элемент:</strong> {{ event.matched_value }}{% if event.match_type %} ({{ event.match_type }}){% endif %}</div>
+          {% endif %}
           {% if event.category %}<div><strong>Категория:</strong> {{ event.category }}</div>{% endif %}
           {% if event.confidence is not none %}<div><strong>Уверенность:</strong> {{ '%.0f'|format(event.confidence * 100) }}%</div>{% endif %}
           {% if event.review_note %}<div class="mt-2"><strong>Комментарий разбора:</strong> {{ event.review_note }}</div>{% endif %}
-          {% if event.decision == 'REJECTED' and has_permission(current_user, 'settings.edit') %}
+          {% if has_permission(current_user, 'settings.edit') %}
             <form method="post" action="{{ url_for('settings.moderation_event_review', event_id=event.id) }}" class="border-top mt-3 pt-3">
               {{ review_forms[event.id].hidden_tag() }}
               <div class="row g-2 align-items-end">
@@ -101,11 +99,11 @@
       <nav aria-label="Страницы журнала">
         <ul class="pagination justify-content-center">
           <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('settings.moderation_events', page=page-1, decision=decision_filter, source=source_filter) }}">Назад</a>
+            <a class="page-link" href="{{ url_for('settings.moderation_events', page=page-1, source=source_filter) }}">Назад</a>
           </li>
           <li class="page-item disabled"><span class="page-link">{{ page }} / {{ pages }}</span></li>
           <li class="page-item {% if page >= pages %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('settings.moderation_events', page=page+1, decision=decision_filter, source=source_filter) }}">Далее</a>
+            <a class="page-link" href="{{ url_for('settings.moderation_events', page=page+1, source=source_filter) }}">Далее</a>
           </li>
         </ul>
       </nav>

@@ -1,37 +1,28 @@
-"""Audit record for rejected customer messages."""
+"""Audit record for a customer message rejected by moderation."""
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, Float, ForeignKey, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import Base
 
+if TYPE_CHECKING:
+    from app.models.dialog import Dialog
+
 
 class ModerationEvent(Base):
-    """Store rejected messages for authorized staff review."""
+    """Store the blocked message and the reason it was rejected."""
 
     __tablename__ = "moderation_events"
-    __table_args__ = (
-        CheckConstraint(
-            "decision IN ('ACCEPTED', 'REJECTED', 'BYPASSED')",
-            name="ck_moderation_event_decision",
-        ),
-    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    client_id: Mapped[int | None] = mapped_column(
-        ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True
-    )
-    dialog_id: Mapped[int | None] = mapped_column(
-        ForeignKey("dialogs.id", ondelete="SET NULL"), nullable=True, index=True
-    )
-    message_id: Mapped[int | None] = mapped_column(
-        ForeignKey("messages.id", ondelete="SET NULL"), nullable=True, index=True
+    dialog_id: Mapped[int] = mapped_column(
+        ForeignKey("dialogs.id", ondelete="CASCADE"), nullable=False, index=True
     )
     source: Mapped[str] = mapped_column(String(30), nullable=False)
     message_text: Mapped[str] = mapped_column(Text, nullable=False)
-    decision: Mapped[str] = mapped_column(String(20), nullable=False, default="REJECTED")
     category: Mapped[str | None] = mapped_column(String(80))
     matched_value: Mapped[str | None] = mapped_column(Text)
     match_type: Mapped[str | None] = mapped_column(String(20))
@@ -49,3 +40,5 @@ class ModerationEvent(Base):
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     review_note: Mapped[str | None] = mapped_column(Text)
+
+    dialog: Mapped[Dialog] = relationship()

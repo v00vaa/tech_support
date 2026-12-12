@@ -90,11 +90,9 @@ def test_worker_accepts_message_and_releases_dialog_for_claim(app, monkeypatch) 
         assert message.moderation_status == "ACCEPTED"
         assert message.moderation_reason == "Классификатор не обнаружил нарушений."
         event = db.session.scalar(
-            db.select(ModerationEvent).where(ModerationEvent.message_id == message_id)
+            db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog_id)
         )
-        assert event is not None
-        assert event.decision == "ACCEPTED"
-        assert event.source == "classifier"
+        assert event is None
         assert claim_dialog(dialog_id, employee_id, [role_id]) is True
 
 
@@ -116,6 +114,20 @@ def test_worker_rejects_message_and_keeps_it_out_of_employee_queue(app, monkeypa
         assert message is not None
         assert message.moderation_status == "REJECTED"
         assert message.moderation_reason == "Укажите, когда появилась ошибка."
+        event = db.session.scalar(
+            db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog_id)
+        )
+        assert event is not None
+        assert event.message_text == message.text
+        system_message = db.session.scalar(
+            db.select(Message).where(
+                Message.dialog_id == dialog_id,
+                Message.author_type == AuthorType.SYSTEM,
+                Message.text.startswith("Сообщение не отправлено."),
+            )
+        )
+        assert system_message is not None
+        assert "Укажите, когда появилась ошибка." in system_message.text
         assert claim_dialog(dialog_id, employee_id, [role_id]) is False
 
 
@@ -155,11 +167,9 @@ def test_worker_bypasses_classifier_if_dialog_is_transferred_during_call(app, mo
         assert message is not None
         assert message.moderation_status == "BYPASSED"
         event = db.session.scalar(
-            db.select(ModerationEvent).where(ModerationEvent.message_id == message_id)
+            db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog_id)
         )
-        assert event is not None
-        assert event.decision == "BYPASSED"
-        assert event.source == "workflow"
+        assert event is None
 
 
 def test_assistant_requests_missing_info(app, monkeypatch) -> None:

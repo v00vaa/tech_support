@@ -28,6 +28,7 @@ from flask import (
 from flask.typing import ResponseReturnValue
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import exists, func, or_, update
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
 from app.models import (
@@ -372,42 +373,42 @@ def _dialog_has_unresolved_moderation(dialog_id: int, *, include_rejected: bool 
     )
 
 
-def _record_moderation_decision(
+def _record_moderation_rejection(
     *,
-    client_id: int,
-    dialog_id: int | None,
+    dialog_id: int,
     message: str,
     result: ModerationDecision,
-    message_id: int | None = None,
 ) -> None:
-    """Persist a complete moderation decision without breaking message delivery."""
+    """Persist a rejected message snapshot and explain how the customer can correct it."""
+    if result.decision != "REJECTED":
+        return
+
+    reason = result.reason or "Сообщение не соответствует правилам обработки обращений."
     db.session.add(
         ModerationEvent(
-            client_id=client_id,
             dialog_id=dialog_id,
-            message_id=message_id,
             source=result.source,
-            message_text=message if result.decision == "REJECTED" else "",
-            decision=result.decision,
+            message_text=message,
             category=result.category,
             matched_value=result.matched_value,
             match_type=result.match_type,
             model_name=result.model_name,
-            reason=result.reason
-            or (
-                "Сообщение принято: нарушений не обнаружено."
-                if result.decision == "ACCEPTED"
-                else "Проверка модерации не выполнялась."
-            ),
+            reason=reason,
             confidence=result.confidence,
         )
     )
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception("Could not persist moderation decision event")
-
+    db.session.add(
+        Message(
+            dialog_id=dialog_id,
+            author_type=AuthorType.SYSTEM,
+            author_id=None,
+            text=(
+                f"Сообщение не отправлено. Причина: {reason}\\n"
+                "Исправьте текст с учётом рекомендации и отправьте его повторно."
+            ),
+            is_internal=False,
+        )
+    )
 
 def _store_message_attachments(message: Message, uploads: list[Any]) -> list[Path]:
     """Persist validated uploads under private instance storage, never the public static folder."""
@@ -846,7 +847,7 @@ def _moderation_bypassed_decision() -> ModerationDecision:
 @portal_bp.route("/dialogs/new", methods=["GET", "POST"], endpoint="dialog_create")
 @client_required
 def portal_dialog_create() -> ResponseReturnValue:
-    """Create a customer dialog after checking its first message."""
+    """Create the dialog before moderating its first customer message."""
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     settings = db.session.get(GeneralSettings, 1)
     if settings is not None and not settings.web_channel_enabled:
@@ -878,27 +879,6 @@ def portal_dialog_create() -> ResponseReturnValue:
             return render_template("portal/dialog_form.html", form=form), 503
 
         raw_message = (form.message.data or "").strip()
-        async_moderation = _should_queue_ai_processing(settings)
-        moderation = _moderate_customer_message(
-            raw_message,
-            settings,
-            include_classifier=not async_moderation,
-        )
-        if moderation.decision == "REJECTED":
-            _record_moderation_decision(
-                client_id=current_user.id,
-                dialog_id=None,
-                message=raw_message,
-                result=moderation,
-            )
-            if is_ajax:
-                return jsonify(status="needs_revision", message=moderation.reason), 422
-            form.message.errors = [
-                *form.message.errors,
-                moderation.reason or "Сообщение отклонено.",
-            ]
-            return render_template("portal/dialog_form.html", form=form), 400
-
         now = datetime.now(UTC)
         dialog = Dialog(
             client_id=current_user.id,
@@ -910,7 +890,6 @@ def portal_dialog_create() -> ResponseReturnValue:
         )
         db.session.add(dialog)
         db.session.flush()
-        dialog.updated_at = datetime.now(UTC)
         db.session.add(
             Message(
                 dialog_id=dialog.id,
@@ -920,6 +899,38 @@ def portal_dialog_create() -> ResponseReturnValue:
                 is_internal=False,
             )
         )
+
+        async_moderation = _should_queue_ai_processing(settings)
+        moderation = _moderate_customer_message(
+            raw_message,
+            settings,
+            include_classifier=not async_moderation,
+        )
+        destination = url_for("portal.dialog_detail", dialog_id=dialog.id)
+
+        if moderation.decision == "REJECTED":
+            _record_moderation_rejection(
+                dialog_id=dialog.id,
+                message=raw_message,
+                result=moderation,
+            )
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                raise
+            if is_ajax:
+                return jsonify(
+                    status="needs_revision",
+                    message=moderation.reason,
+                    redirect_url=destination,
+                ), 422
+            flash(
+                "Обращение создано. Сообщение не отправлено – исправьте его по рекомендации.",
+                "warning",
+            )
+            return redirect(destination)
+
         message = Message(
             dialog_id=dialog.id,
             author_type=AuthorType.CLIENT,
@@ -952,15 +963,6 @@ def portal_dialog_create() -> ResponseReturnValue:
             _remove_saved_attachments(saved_paths)
             raise
 
-        if not async_moderation:
-            _record_moderation_decision(
-                client_id=current_user.id,
-                dialog_id=dialog.id,
-                message=raw_message,
-                result=moderation,
-                message_id=message.id,
-            )
-        destination = url_for("portal.dialog_detail", dialog_id=dialog.id)
         if async_moderation:
             flash("Сообщение принято. Выполняется проверка.", "info")
             if is_ajax:
@@ -1074,15 +1076,19 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
                 else _moderation_bypassed_decision()
             )
             if moderation.decision == "REJECTED":
-                _record_moderation_decision(
-                    client_id=current_user.id,
+                _record_moderation_rejection(
                     dialog_id=dialog.id,
                     message=raw_message,
                     result=moderation,
                 )
+                db.session.commit()
                 if is_ajax:
-                    return jsonify(status="needs_revision", message=moderation.reason), 422
-                flash(moderation.reason or "Сообщение отклонено.", "danger")
+                    return jsonify(
+                        status="needs_revision",
+                        message=moderation.reason,
+                        redirect_url=url_for("portal.dialog_detail", dialog_id=dialog.id),
+                    ), 422
+                flash("Сообщение не отправлено. Исправьте его по рекомендации.", "warning")
                 return redirect(url_for("portal.dialog_detail", dialog_id=dialog.id))
 
             dialog.updated_at = datetime.now(UTC)
@@ -1131,14 +1137,6 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
                 _remove_saved_attachments(saved_paths)
                 raise
             else:
-                if not async_moderation:
-                    _record_moderation_decision(
-                        client_id=current_user.id,
-                        dialog_id=dialog.id,
-                        message=raw_message,
-                        result=moderation,
-                        message_id=message.id,
-                    )
                 destination = url_for("portal.dialog_detail", dialog_id=dialog.id)
                 if async_moderation:
                     flash("Сообщение принято. Выполняется проверка.", "info")
@@ -1180,6 +1178,7 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
         Message.dialog_id == dialog.id,
         Message.is_internal.is_(False),
         Message.deleted_at.is_(None),
+        Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
     )
     if before_message_id:
         message_query = message_query.where(Message.id < before_message_id)
@@ -1193,6 +1192,7 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
             Message.dialog_id == dialog.id,
             Message.is_internal.is_(False),
             Message.deleted_at.is_(None),
+            Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
         )
         .order_by(Message.id.desc(), Attachment.id.desc())
     ).all()
@@ -2889,16 +2889,13 @@ def moderation_entry_delete(entry_id: int) -> ResponseReturnValue:
 @login_required
 @permission_required("settings.view")
 def moderation_events() -> ResponseReturnValue:
-    """Show a filterable, paginated moderation decision journal."""
+    """Show a filterable, paginated journal of blocked customer messages."""
     page = max(1, request.args.get("page", 1, type=int) or 1)
-    decision_filter = (request.args.get("decision") or "").strip()
     source_filter = (request.args.get("source") or "").strip()
-    query = db.select(ModerationEvent)
-    if decision_filter in {"ACCEPTED", "REJECTED", "BYPASSED"}:
-        query = query.where(ModerationEvent.decision == decision_filter)
-    else:
-        decision_filter = ""
-    if source_filter in {"blocked_words", "classifier", "none"}:
+    query = db.select(ModerationEvent).options(
+        joinedload(ModerationEvent.dialog).joinedload(Dialog.client)
+    )
+    if source_filter in {"blocked_words", "classifier"}:
         query = query.where(ModerationEvent.source == source_filter)
     else:
         source_filter = ""
@@ -2910,22 +2907,11 @@ def moderation_events() -> ResponseReturnValue:
         query.order_by(ModerationEvent.created_at.desc(), ModerationEvent.id.desc())
         .offset((page - 1) * per_page)
         .limit(per_page)
-    ).all()
-    client_ids = {event.client_id for event in events if event.client_id is not None}
-    clients: dict[int, Client] = {}
-    if client_ids:
-        clients = {
-            client.id: client
-            for client in db.session.scalars(
-                db.select(Client).where(Client.id.in_(client_ids))
-            ).all()
-        }
+    ).unique().all()
     return render_template(
         "settings/moderation_events.html",
         events=events,
-        clients=clients,
         review_forms={event.id: ModerationReviewForm() for event in events},
-        decision_filter=decision_filter,
         source_filter=source_filter,
         page=page,
         pages=pages,
@@ -2940,8 +2926,6 @@ def moderation_events() -> ResponseReturnValue:
 def moderation_event_review(event_id: int) -> ResponseReturnValue:
     """Save the staff review outcome for one moderation event."""
     event = db.get_or_404(ModerationEvent, event_id)
-    if event.decision != "REJECTED":
-        abort(400, description="Разбирать можно только отклонённые сообщения.")
     form = ModerationReviewForm()
     if form.validate_on_submit():
         event.review_status = form.review_status.data or "REVIEWED"

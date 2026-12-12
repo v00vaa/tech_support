@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import GeneralSettings, ModerationEvent
+from app.models import Client, Dialog, DialogStatus, GeneralSettings, ModerationEvent
 from app.services.attachment_storage_service import cleanup_expired_moderation_events
 
 
@@ -20,15 +20,31 @@ def moderation_database(app) -> Iterator[None]:
         db.drop_all()
 
 
+def _create_dialog(client_id: int) -> Dialog:
+    dialog = Dialog(
+        client_id=client_id,
+        subject="Moderation retention",
+        channel="Web",
+        status=DialogStatus.OPEN,
+    )
+    db.session.add(dialog)
+    db.session.flush()
+    return dialog
+
+
 def test_moderation_journal_retention_defaults_to_never(moderation_database, app) -> None:
     with app.app_context():
+        client = Client(name="Retention client", login="retention-client")
+        db.session.add(client)
+        db.session.flush()
+        dialog = _create_dialog(client.id)
         db.session.add(GeneralSettings(id=1))
         db.session.add(
             ModerationEvent(
+                dialog_id=dialog.id,
                 source="blocked_words",
                 message_text="Retained message",
-                reason="No matching rule",
-                decision="ACCEPTED",
+                reason="Blocked term",
                 created_at=datetime.now(UTC) - timedelta(days=400),
             )
         )
@@ -40,22 +56,27 @@ def test_moderation_journal_retention_defaults_to_never(moderation_database, app
 
 def test_moderation_journal_cleanup_removes_only_expired_records(moderation_database, app) -> None:
     with app.app_context():
+        client = Client(name="Retention client", login="retention-client")
+        db.session.add(client)
+        db.session.flush()
+        old_dialog = _create_dialog(client.id)
+        recent_dialog = _create_dialog(client.id)
         db.session.add(GeneralSettings(id=1, moderation_event_retention_days=30))
         now = datetime.now(UTC)
         db.session.add_all(
             [
                 ModerationEvent(
+                    dialog_id=old_dialog.id,
                     source="blocked_words",
                     message_text="Old message",
                     reason="Expired",
-                    decision="REJECTED",
                     created_at=now - timedelta(days=31),
                 ),
                 ModerationEvent(
+                    dialog_id=recent_dialog.id,
                     source="classifier",
                     message_text="Recent message",
                     reason="Retained",
-                    decision="ACCEPTED",
                     created_at=now - timedelta(days=2),
                 ),
             ]
@@ -69,11 +90,16 @@ def test_moderation_journal_cleanup_removes_only_expired_records(moderation_data
 
 def test_moderation_journal_cleanup_respects_batch_limit(moderation_database, app) -> None:
     with app.app_context():
+        client = Client(name="Retention client", login="retention-client")
+        db.session.add(client)
+        db.session.flush()
+        dialog = _create_dialog(client.id)
         db.session.add(GeneralSettings(id=1, moderation_event_retention_days=1))
         old_date = datetime.now(UTC) - timedelta(days=2)
         db.session.add_all(
             [
                 ModerationEvent(
+                    dialog_id=dialog.id,
                     source="blocked_words",
                     message_text=f"Old {index}",
                     reason="Expired",

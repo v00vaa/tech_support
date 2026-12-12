@@ -48,20 +48,30 @@ def _finish_message(
     message.moderation_started_at = None
     dialog = message.dialog
     dialog.updated_at = datetime.now(UTC)
-    db.session.add(
-        ModerationEvent(
-            client_id=dialog.client_id,
-            dialog_id=dialog.id,
-            message_id=message.id,
-            source=source,
-            message_text=message.text if decision == REJECTED else "",
-            decision=decision,
-            category=category,
-            model_name=model_name,
-            reason=reason,
-            confidence=confidence,
+    if decision == REJECTED:
+        db.session.add(
+            ModerationEvent(
+                dialog_id=dialog.id,
+                source=source,
+                message_text=message.text,
+                category=category,
+                model_name=model_name,
+                reason=reason,
+                confidence=confidence,
+            )
         )
-    )
+        db.session.add(
+            Message(
+                dialog_id=dialog.id,
+                author_type=AuthorType.SYSTEM,
+                author_id=None,
+                text=(
+                    f"Сообщение не отправлено. Причина: {reason}\\n"
+                    "Исправьте текст с учётом рекомендации и отправьте его повторно."
+                ),
+                is_internal=False,
+            )
+        )
     db.session.commit()
 
 

@@ -6,7 +6,7 @@ import pytest
 from flask import Flask
 
 from app.extensions import db
-from app.models import Client, Employee, ModerationEvent, Permission, Role
+from app.models import Client, Dialog, DialogStatus, Employee, ModerationEvent, Permission, Role
 
 
 @pytest.fixture
@@ -39,8 +39,16 @@ def moderation_review_records(app: Flask) -> Iterator[int]:
         employee.roles.append(role)
         db.session.add_all([client, employee])
         db.session.flush()
-        event = ModerationEvent(
+        dialog = Dialog(
             client_id=client.id,
+            subject="Moderation test",
+            channel="Web",
+            status=DialogStatus.OPEN,
+        )
+        db.session.add(dialog)
+        db.session.flush()
+        event = ModerationEvent(
+            dialog_id=dialog.id,
             source="classifier",
             message_text="Example rejected text",
             reason="Некорректное сообщение",
@@ -106,24 +114,14 @@ def test_employee_without_settings_edit_cannot_review_event(
     assert response.status_code == 403
 
 
-def test_moderation_journal_filters_by_decision(
-    client, app: Flask, moderation_review_records: int
+def test_moderation_journal_contains_only_blocked_messages(
+    client, moderation_review_records: int
 ) -> None:
-    with app.app_context():
-        db.session.add(
-            ModerationEvent(
-                source="blocked_words",
-                message_text="",
-                reason="No violation",
-                decision="ACCEPTED",
-            )
-        )
-        db.session.commit()
     client.post(
         "/login",
         data={"email": "reviewer@example.com", "password": "reviewer-password"},
     )
-    response = client.get("/settings/moderation/events?decision=ACCEPTED")
+    response = client.get("/settings/moderation/events")
     assert response.status_code == 200
     assert "Найдено записей: 1".encode() in response.data
-    assert b"Example rejected text" not in response.data
+    assert b"Example rejected text" in response.data
