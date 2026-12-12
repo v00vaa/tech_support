@@ -410,6 +410,7 @@ def _record_moderation_rejection(
         )
     )
 
+
 def _store_message_attachments(message: Message, uploads: list[Any]) -> list[Path]:
     """Persist validated uploads under private instance storage, never the public static folder."""
     selected = [upload for upload in uploads if upload and upload.filename]
