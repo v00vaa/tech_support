@@ -57,12 +57,19 @@ def moderation_review_records(app: Flask) -> Iterator[int]:
             is_active=True,
             role_type="MAIN",
         )
-        db.session.add_all([client, employee, first_line_role, GeneralSettings(
-            id=1,
-            blocked_words_enabled=True,
-            classifier_enabled=False,
-            ollama_enabled=False,
-        )])
+        db.session.add_all(
+            [
+                client,
+                employee,
+                first_line_role,
+                GeneralSettings(
+                    id=1,
+                    blocked_words_enabled=True,
+                    classifier_enabled=False,
+                    ollama_enabled=False,
+                ),
+            ]
+        )
         db.session.add(
             ModerationEntry(
                 kind=BLOCKED_TERM,
@@ -114,9 +121,7 @@ def test_blocked_initial_message_still_creates_dialog_and_explains_rejection(
     assert response.status_code == 302
 
     with app.app_context():
-        dialog = db.session.scalar(
-            db.select(Dialog).where(Dialog.subject == "Blocked request")
-        )
+        dialog = db.session.scalar(db.select(Dialog).where(Dialog.subject == "Blocked request"))
         assert dialog is not None
         event = db.session.scalar(
             db.select(ModerationEvent).where(ModerationEvent.dialog_id == dialog.id)
