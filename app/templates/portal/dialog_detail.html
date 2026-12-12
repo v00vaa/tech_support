@@ -146,6 +146,10 @@
             window.setTimeout(check, 2000);
             return;
           }
+          if (result.status === 'needs_revision') {
+            window.location.reload();
+            return;
+          }
           if (result.status === 'refresh') {
             window.location.reload();
             return;
