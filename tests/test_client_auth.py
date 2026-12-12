@@ -250,7 +250,9 @@ def test_employee_and_customer_session_ids_are_namespaced() -> None:
     assert employee.get_id() == "employee:7"
 
 
-def test_customer_creates_dialog_and_records_blocked_message_with_words(client, customer_records, app) -> None:
+def test_customer_creates_dialog_and_records_blocked_message_with_words(
+    client, customer_records, app
+) -> None:
     with app.app_context():
         db.session.add_all(
             [
