@@ -1184,7 +1184,7 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
         Message.dialog_id == dialog.id,
         Message.is_internal.is_(False),
         Message.deleted_at.is_(None),
-        Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
+        Message.moderation_status.in_(["ACCEPTED", "BYPASSED", "PENDING", "PROCESSING"]),
     )
     if before_message_id:
         message_query = message_query.where(Message.id < before_message_id)
@@ -1198,7 +1198,7 @@ def portal_dialog_detail(dialog_id: int) -> ResponseReturnValue:
             Message.dialog_id == dialog.id,
             Message.is_internal.is_(False),
             Message.deleted_at.is_(None),
-            Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
+            Message.moderation_status.in_(["ACCEPTED", "BYPASSED", "PENDING", "PROCESSING"]),
         )
         .order_by(Message.id.desc(), Attachment.id.desc())
     ).all()
@@ -1677,7 +1677,7 @@ def dialog_detail(dialog_id: int) -> ResponseReturnValue:
         Message.dialog_id == dialog.id,
         Message.is_internal.is_(False),
         Message.deleted_at.is_(None),
-        Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
+        Message.moderation_status.in_(["ACCEPTED", "BYPASSED", "PENDING", "PROCESSING"]),
     )
     if before_message_id:
         message_query = message_query.where(Message.id < before_message_id)
@@ -1704,7 +1704,7 @@ def dialog_detail(dialog_id: int) -> ResponseReturnValue:
         .where(
             Message.dialog_id == dialog.id,
             Message.deleted_at.is_(None),
-            Message.moderation_status.in_(["ACCEPTED", "BYPASSED"]),
+            Message.moderation_status.in_(["ACCEPTED", "BYPASSED", "PENDING", "PROCESSING"]),
         )
     )
     if not can_view_notes:
