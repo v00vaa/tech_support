@@ -278,6 +278,7 @@ def test_customer_creates_dialog_and_records_blocked_message_with_words(client, 
             db.select(Dialog).where(Dialog.subject == "Blocked request")
         )
         assert blocked_dialog is not None
+        assert blocked_dialog.status == DialogStatus.WAITING_CLIENT
         event = db.session.scalar(
             db.select(ModerationEvent).where(ModerationEvent.message_text == "This is SPAM")
         )
