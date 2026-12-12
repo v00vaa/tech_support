@@ -104,7 +104,6 @@ def moderation_review_records(app: Flask) -> Iterator[int]:
         db.drop_all()
 
 
-
 def test_blocked_initial_message_still_creates_dialog_and_explains_rejection(
     client, app: Flask, moderation_review_records: int
 ) -> None:
@@ -140,6 +139,7 @@ def test_blocked_initial_message_still_creates_dialog_and_explains_rejection(
             for message in messages
         )
         assert not any(message.author_type == AuthorType.CLIENT for message in messages)
+
 
 def test_employee_with_settings_permission_can_review_moderation_event(
     client, app: Flask, moderation_review_records: int
